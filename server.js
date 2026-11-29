@@ -576,8 +576,11 @@ const server = http.createServer(async (req, res) => {
       const practice = data.practices.find((x) => x.id === shinkanMatch[1]);
       if (!practice) return sendJson(res, 404, { error: '練習が見つかりません' });
       const b = await readBody(req);
+      const oldShinkan = practice.shinkan || [];
       practice.shinkan = Array.isArray(b.memberIds) ? b.memberIds : [];
       saveData(data);
+      const addedShinkan = practice.shinkan.filter((id) => !oldShinkan.includes(id));
+      if (addedShinkan.length) notifyMembers(addedShinkan, { title: '新歓練への派遣が決まりました', body: `${practice.date} ${practice.place}の練習は新歓練への派遣が決まりました（元の練習には参加しません）` }).catch(() => {});
       return sendJson(res, 200, { practice });
     }
 
