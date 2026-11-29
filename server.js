@@ -46,8 +46,10 @@ function setOfficerPassword(password) {
 }
 // 設定のうちクライアントに返してよい部分だけ（幹部パスワードのハッシュは返さない）
 function publicSettings() {
-  return { gymDistances: data.settings.gymDistances || {}, gasPrices: data.settings.gasPrices || {} };
+  return { gymDistances: data.settings.gymDistances || {}, gasPrices: data.settings.gasPrices || {}, presetOverrides: data.settings.presetOverrides || {} };
 }
+// プリセット距離は幹部が画面から変更できる（変更分は presetOverrides として保存し、初期値に上書きする）
+const effectivePresets = () => ({ ...GYM_DISTANCE_PRESETS, ...(data.settings.presetOverrides || {}) });
 
 // --- ガソリン価格の自動取得 ---
 // 第1ソース：oilstock.nextlabs.jp の茨城県ページ（資源エネルギー庁「石油製品価格調査」の
@@ -307,13 +309,18 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id) } });
     if (p === '/api/settings' && req.method === 'GET') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが見られます' });
-      return sendJson(res, 200, { settings: publicSettings(), presets: GYM_DISTANCE_PRESETS });
+      return sendJson(res, 200, { settings: publicSettings(), presets: effectivePresets() });
     }
     if (p === '/api/settings' && req.method === 'POST') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが変更できます' });
       const b = await readBody(req);
       if (b.gymDistances) data.settings.gymDistances = b.gymDistances;
       if (b.gasPrices) data.settings.gasPrices = b.gasPrices;
+      if (b.presetOverrides && typeof b.presetOverrides === 'object') {
+        const clean = {};
+        for (const [k, v] of Object.entries(b.presetOverrides)) { const n = parseFloat(v); if (Number.isFinite(n) && n >= 0) clean[k] = n; }
+        data.settings.presetOverrides = clean;
+      }
       saveData(data);
       return sendJson(res, 200, { ok: true, settings: publicSettings() });
     }
