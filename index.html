@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-22</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-23</p>
 </div>
 </section>
 
@@ -171,6 +171,7 @@ const esc = (s) => String(s?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&
 const lateEarlyText = (r) => r.lateEarly === 'late' ? '遅刻' : '';
 const transportText = (r) => r.status !== 'present' ? '' : (r.transport === 'driver' || r.car) ? '車出し' : r.transport === 'pin' ? 'ピン' : '同乗';
 const departureText = (r) => r.transport === 'pin' ? '' : r.departure === 'second' ? '後発' : '先発';
+const crSummary = (c) => { const d = c.desired || { status: c.desiredStatus, transport: 'passenger', departure: 'first' }; return d.status !== 'present' ? '欠席' : '出席・' + transportText(d) + (d.transport !== 'pin' ? '・' + departureText(d) : ''); };
 const gradeNum = (g) => { const m = String(g || '').match(/(\d+)/); return m ? parseInt(m[1]) : 0; };
 const sortByGradeDesc = (rs) => rs.slice().sort((a, b) => gradeNum(b.member.grade) - gradeNum(a.member.grade));
 const colorCounts = (rs) => { const cnt = {}; rs.filter((r) => r.status === 'present' && r.color).forEach((r) => { cnt[r.color] = (cnt[r.color] || 0) + 1; });
@@ -388,10 +389,19 @@ card.innerHTML = `
 <p class="meta">${pr.deadline? '回答期限：' + esc(pr.deadline.replace('T', ' ')) + '　': ''}${esc(pr.note || '')}</p>
 ${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${locked ? `
-${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + (myPendingCR.desiredStatus === 'present' ? '出席' : '欠席') + 'への変更（幹部の承認待ち）</p>' : `
-<p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + (mine.status === 'present' ? '出席' : '欠席') + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
-<label>変更後の出欠</label><select id="cr-st-${pr.id}"><option value="present">出席に変更</option><option value="absent">欠席に変更</option></select>
-<label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：用事が入ったため欠席に変えたいです">
+${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSummary(myPendingCR) + 'への変更（幹部の承認待ち）</p>' : `
+<p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + mySummary + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
+<div class="row">
+<div><label>出欠</label><select id="cr-st-${pr.id}"><option value="present">出席</option><option value="absent">欠席</option></select></div>
+<div><label>遅刻（ピンの人だけ）</label><select id="cr-le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
+</div>
+<div class="row">
+<div><label>車</label><select id="cr-tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="cr-seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car? mine.seats: ''}"></div>
+<div><label>出発（ピン以外）</label><select id="cr-dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
+</div>
+<label>色分け</label><select id="cr-col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
+<label>コメント</label><input id="cr-cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
+<label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：車が出せなくなったため同乗に変えたいです">
 <button class="primary" data-changereq="${pr.id}">変更リクエストを送る</button>`}
 ` : `
 <div class="row">
@@ -428,6 +438,7 @@ ${d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => 
 box.appendChild(card);
 if (me.role === 'officer') { renderSplitTools(pr, d); renderShinkanTools(pr, d); }
 if (mine && !locked) { $('#st-' + pr.id).value = mine.status; $('#le-' + pr.id).value = mine.lateEarly; $('#tp-' + pr.id).value = mine.transport || (mine.car ? 'driver' : 'passenger'); $('#dep-' + pr.id).value = mine.departure || 'first'; $('#col-' + pr.id).value = mine.color || ''; }
+if (mine && locked && !myPendingCR) { const setCr = (k, v) => { const el = $('#cr-' + k + '-' + pr.id); if (el) el.value = v; }; setCr('st', mine.status); setCr('le', mine.lateEarly); setCr('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setCr('dep', mine.departure || 'first'); setCr('col', mine.color || ''); }
 if (!autoOpened && !mine && !locked) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
 }
 box.querySelectorAll('[data-prhead]').forEach((h) => h.onclick = () => {
@@ -479,7 +490,8 @@ box.querySelectorAll('[data-changereq]').forEach((b) => b.onclick = async () => 
 const id = b.dataset.changereq;
 try {
 await api('/change-requests', { method: 'POST', body: JSON.stringify({
-practiceId: id, desiredStatus: $('#cr-st-' + id).value, message: $('#cr-msg-' + id).value})});
+practiceId: id, desiredStatus: $('#cr-st-' + id).value, transport: $('#cr-tp-' + id).value, departure: $('#cr-dep-' + id).value, color: $('#cr-col-' + id).value,
+seats: $('#cr-seats-' + id).value, lateEarly: $('#cr-le-' + id).value, comment: $('#cr-cm-' + id).value, message: $('#cr-msg-' + id).value})});
 alert('変更リクエストを送りました');
 refresh();
 } catch (e) { alert(e.message);}
@@ -879,10 +891,10 @@ async function loadOfficerExtras() {
     const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending');
     const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
     $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
-      <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${c.desiredStatus === 'present' ? '出席' : '欠席'}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
+      <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
       <button class="sub" data-crdecide="approved" data-crid="${c.id}">承認して回答に反映</button>
       <button class="sub" data-crdecide="rejected" data-crid="${c.id}">却下</button></p>`).join('') : '<p class="meta">対応待ちのリクエストはありません。</p>')
-      + done.slice(-10).map((c) => `<p class="meta" style="opacity:.65">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${c.desiredStatus === 'present' ? '出席' : '欠席'}（${c.status === 'approved' ? '承認済み' : '却下済み'}）</p>`).join('');
+      + done.slice(-10).map((c) => `<p class="meta" style="opacity:.65">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}（${c.status === 'approved' ? '承認済み' : '却下済み'}）</p>`).join('');
     document.querySelectorAll('[data-crdecide]').forEach((b) => b.onclick = async () => {
       try { await api('/change-requests/' + b.dataset.crid + '/decide', { method: 'POST', body: JSON.stringify({ decision: b.dataset.crdecide }) }); loadOfficerExtras(); refresh(); }
       catch (e) { alert(e.message); }

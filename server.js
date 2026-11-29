@@ -515,7 +515,11 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/change-requests' && req.method === 'POST') {
       const b = await readBody(req);
       if (!data.practices.some((x) => x.id === b.practiceId)) return sendJson(res, 400, { error: '練習が見つかりません' });
-      const cr = { id: newId(), practiceId: b.practiceId, memberId: me.id, desiredStatus: b.desiredStatus === 'absent' ? 'absent' : 'present', message: b.message || '', createdAt: new Date().toISOString(), status: 'pending' };
+      let crTransport = ['driver', 'passenger', 'pin'].includes(b.transport) ? b.transport : 'passenger';
+      let crDeparture = ['first', 'second'].includes(b.departure) ? b.departure : 'first';
+      if (crTransport === 'pin') crDeparture = '';
+      const desired = { status: b.desiredStatus === 'absent' ? 'absent' : 'present', transport: crTransport, departure: crDeparture, color: b.color || '', car: crTransport === 'driver', seats: crTransport === 'driver' ? Math.max(0, parseInt(b.seats) || 0) : 0, lateEarly: crTransport === 'pin' && b.lateEarly === 'late' ? 'late' : 'none', comment: b.comment || '' };
+      const cr = { id: newId(), practiceId: b.practiceId, memberId: me.id, desiredStatus: desired.status, desired, message: b.message || '', createdAt: new Date().toISOString(), status: 'pending' };
       data.changeRequests.push(cr);
       data.changeLog.push({ memberId: me.id, practiceId: b.practiceId, at: new Date().toISOString(), kind: 'request' });
       saveData(data);
@@ -538,9 +542,10 @@ const server = http.createServer(async (req, res) => {
       cr.status = b.decision === 'rejected' ? 'rejected' : 'approved';
       cr.decidedBy = me.id; cr.decidedAt = new Date().toISOString();
       if (cr.status === 'approved') {
+        const dd = cr.desired || { status: cr.desiredStatus, transport: 'passenger', departure: 'first', color: '', car: false, seats: 0, lateEarly: 'none', comment: '' };
         const i = data.responses.findIndex((x) => x.practiceId === cr.practiceId && x.memberId === cr.memberId);
-        if (i >= 0) { data.responses[i].status = cr.desiredStatus; data.responses[i].updatedAt = new Date().toISOString(); }
-        else data.responses.push({ practiceId: cr.practiceId, memberId: cr.memberId, status: cr.desiredStatus, transport: 'passenger', departure: 'first', color: '', car: false, seats: 0, lateEarly: 'none', time: '', comment: '', updatedAt: new Date().toISOString() });
+        if (i >= 0) data.responses[i] = { ...data.responses[i], status: dd.status, transport: dd.transport, departure: dd.departure, color: dd.color, car: dd.car, seats: dd.seats, lateEarly: dd.lateEarly, comment: dd.comment, updatedAt: new Date().toISOString() };
+        else data.responses.push({ practiceId: cr.practiceId, memberId: cr.memberId, status: dd.status, transport: dd.transport, departure: dd.departure, color: dd.color, car: dd.car, seats: dd.seats, lateEarly: dd.lateEarly, time: '', comment: dd.comment, updatedAt: new Date().toISOString() });
       }
       saveData(data);
       const pr2 = data.practices.find((x) => x.id === cr.practiceId);
