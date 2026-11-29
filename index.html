@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-11</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-12</p>
 </div>
 </section>
 
@@ -607,7 +607,7 @@ let needs = '';
   const cap = selD.reduce((a, d) => a + Math.max(0, (d.seats || 0) - 1), 0);
   if (!riders && !selD.length) return;
   const shortage = riders - cap;
-  const need = shortage > 0 ? Math.ceil(shortage / 4) : 0;
+  const need = shortage > 0 ? Math.ceil(shortage / 3) : 0;
   needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／選んだ車に乗れる同乗者 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
 });
 $('#allocBody').innerHTML = drivers.length? '<p class="meta">出す車を選んでください（選ばれなかった車出し希望者は同乗者になります）</p>' + needs + drivers.map((d) => `
@@ -636,11 +636,23 @@ const present = allocDetail.responses.filter((r) => r.status === 'present');
 const drivers = present.filter((r) => r.car && allocSelected.has(r.memberId));
 const passengers = allocPool();
 const out = {}; drivers.forEach((d) => { out[d.memberId] = []; });
+const gradeOf = {}; present.forEach((r) => { gradeOf[r.memberId] = parseInt(r.member && r.member.grade) || 0; });
 ['first', 'second'].forEach((dep) => {
 const ds = drivers.filter((x) => (x.departure || 'first') === dep);
-passengers.filter((p) => (p.departure || 'first') === dep).forEach((p) => {
-const target = ds.filter((x) => out[x.memberId].length < Math.max(0, (x.seats || 0) - 1)).sort((a, b) => out[a.memberId].length - out[b.memberId].length)[0];
-if (target) out[target.memberId].push(p.memberId);
+const pool = passengers.filter((p) => (p.departure || 'first') === dep).slice();
+// 基本は1台に合計4人（同乗3人）まで詰める。全車が4人でも入りきらないときだけ定員まで増やす。
+// 同じ車に同じ学年が固まらないよう、その車にまだ少ない学年から優先して入れる。
+[3, Infinity].forEach((soft) => {
+ds.forEach((d) => {
+const hard = Math.max(0, (d.seats || 0) - 1);
+const limit = Math.min(hard, soft);
+while (out[d.memberId].length < limit && pool.length) {
+const inCar = {};
+out[d.memberId].forEach((id) => { const g = gradeOf[id] || 0; inCar[g] = (inCar[g] || 0) + 1; });
+pool.sort((a, b) => ((inCar[gradeOf[a.memberId] || 0] || 0) - (inCar[gradeOf[b.memberId] || 0] || 0)) || ((gradeOf[b.memberId] || 0) - (gradeOf[a.memberId] || 0)) || a.memberId.localeCompare(b.memberId));
+out[d.memberId].push(pool.shift().memberId);
+}
+});
 });
 });
 document.querySelectorAll('.alloc-chk').forEach((c) => { c.checked = (out[c.dataset.driver] || []).includes(c.dataset.pass);});
