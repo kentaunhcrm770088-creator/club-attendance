@@ -478,7 +478,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const targetPractice = data.practices.find((x) => x.id === b.practiceId);
       if (!targetPractice) return sendJson(res, 400, { error: '練習が見つかりません' });
-      if (me.role !== 'officer' && targetPractice.deadline && new Date() > new Date(targetPractice.deadline))
+      if (targetPractice.deadline && new Date() > new Date(targetPractice.deadline))
         return sendJson(res, 400, { error: '回答期限を過ぎています。変更リクエストを使ってください' });
       let transport = ['driver', 'passenger', 'pin'].includes(b.transport) ? b.transport : (b.car ? 'driver' : 'passenger');
       let departure = ['first', 'second'].includes(b.departure) ? b.departure : 'first';
@@ -515,7 +515,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/change-requests' && req.method === 'POST') {
       const b = await readBody(req);
       if (!data.practices.some((x) => x.id === b.practiceId)) return sendJson(res, 400, { error: '練習が見つかりません' });
-      const cr = { id: newId(), practiceId: b.practiceId, memberId: me.id, desiredStatus: b.desiredStatus === 'absent' ? 'absent' : 'present', message: b.message || '', createdAt: new Date().toISOString() };
+      const cr = { id: newId(), practiceId: b.practiceId, memberId: me.id, desiredStatus: b.desiredStatus === 'absent' ? 'absent' : 'present', message: b.message || '', createdAt: new Date().toISOString(), status: 'pending' };
       data.changeRequests.push(cr);
       data.changeLog.push({ memberId: me.id, practiceId: b.practiceId, at: new Date().toISOString(), kind: 'request' });
       saveData(data);
@@ -527,6 +527,25 @@ const server = http.createServer(async (req, res) => {
         .filter((c) => me.role === 'officer' || c.memberId === me.id)
         .map((c) => ({ ...c, member: publicMember(data.members.find((m) => m.id === c.memberId) || { name: '?' }), practice: data.practices.find((x) => x.id === c.practiceId) || null }));
       return sendJson(res, 200, { changeRequests: list });
+    }
+    const crDecide = p.match(/^\/api\/change-requests\/([^/]+)\/decide$/);
+    if (crDecide && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
+      const b = await readBody(req);
+      const cr = data.changeRequests.find((c) => c.id === crDecide[1]);
+      if (!cr) return sendJson(res, 404, { error: 'リクエストが見つかりません' });
+      if ((cr.status || 'pending') !== 'pending') return sendJson(res, 400, { error: 'すでに対応済みです' });
+      cr.status = b.decision === 'rejected' ? 'rejected' : 'approved';
+      cr.decidedBy = me.id; cr.decidedAt = new Date().toISOString();
+      if (cr.status === 'approved') {
+        const i = data.responses.findIndex((x) => x.practiceId === cr.practiceId && x.memberId === cr.memberId);
+        if (i >= 0) { data.responses[i].status = cr.desiredStatus; data.responses[i].updatedAt = new Date().toISOString(); }
+        else data.responses.push({ practiceId: cr.practiceId, memberId: cr.memberId, status: cr.desiredStatus, transport: 'passenger', departure: 'first', color: '', car: false, seats: 0, lateEarly: 'none', time: '', comment: '', updatedAt: new Date().toISOString() });
+      }
+      saveData(data);
+      const pr2 = data.practices.find((x) => x.id === cr.practiceId);
+      notifyMembers([cr.memberId], { title: '変更リクエストの結果', body: `${pr2 ? pr2.date + ' ' + pr2.place : ''}の変更リクエストが${cr.status === 'approved' ? '承認されました' : '却下されました'}` }).catch(() => {});
+      return sendJson(res, 200, { changeRequest: cr });
     }
 
     // --- 2部練の設定（幹部） ---

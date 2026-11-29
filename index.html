@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-20</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-21</p>
 </div>
 </section>
 
@@ -364,13 +364,16 @@ async function renderPractices() {
 const box = $('#tab-practices');
 if (!practices.length) { box.innerHTML = '<div class="card">練習はまだ登録されていません。</div>'; return;}
 box.innerHTML = '';
+let myCRList = [];
+try { const j = await api('/change-requests'); myCRList = j.changeRequests.filter((c) => c.memberId === me.id); } catch {}
 let autoOpened = false;
 for (const pr of practices) {
 const d = await api('/practices/' + pr.id + '/detail');
 const mine = d.responses.find((r) => r.memberId === me.id);
 const present = d.responses.filter((r) => r.status === 'present');
 const cars = present.filter((r) => r.car);
-const locked = me.role !== 'officer' && pr.deadline && new Date() > new Date(pr.deadline);
+const locked = pr.deadline && new Date() > new Date(pr.deadline);
+const myPendingCR = myCRList.filter((c) => c.practiceId === pr.id && (c.status || 'pending') === 'pending').slice(-1)[0];
 const dowJa = '日月火水木金土'[new Date(pr.date + 'T00:00:00').getDay()];
 const mdLabel = pr.date.slice(5).replace('-', '/');
 const mySummary = !mine ? '' : mine.status !== 'present' ? '欠席' : '出席・' + transportText(mine) + (mine.transport !== 'pin' ? '・' + departureText(mine) : '');
@@ -385,11 +388,11 @@ card.innerHTML = `
 <p class="meta">${pr.deadline? '回答期限：' + esc(pr.deadline.replace('T', ' ')) + '　': ''}${esc(pr.note || '')}</p>
 ${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${locked ? `
+${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + (myPendingCR.desiredStatus === 'present' ? '出席' : '欠席') + 'への変更（幹部の承認待ち）</p>' : `
 <p class="meta">回答期限を過ぎています${mine ? '（現在の回答：' + (mine.status === 'present' ? '出席' : '欠席') + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <label>変更後の出欠</label><select id="cr-st-${pr.id}"><option value="present">出席に変更</option><option value="absent">欠席に変更</option></select>
 <label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：用事が入ったため欠席に変えたいです">
-<button class="primary" data-changereq="${pr.id}">変更リクエストを送る</button>
-${renderAllocation(d)}
+<button class="primary" data-changereq="${pr.id}">変更リクエストを送る</button>`}
 ` : `
 <div class="row">
 <div><label>出欠</label><select id="st-${pr.id}"><option value="present">出席</option><option value="absent">欠席</option></select></div>
@@ -402,6 +405,7 @@ ${renderAllocation(d)}
 <label>色分け</label><select id="col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
 <label>コメント</label><input id="cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
 <button class="primary" data-answer="${pr.id}">${mine? '回答を更新する': '回答する'}</button>
+`}
 ${me.role === 'officer' ? `
 <details style="margin-top:10px"><summary class="meta">みんなの回答・車割を見る</summary>
 <p class="meta">色分け別（出席）：${colorCounts(d.responses)}</p>
@@ -420,7 +424,7 @@ ${renderAllocation(d)}
 ${d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
 </details>` : renderAllocation(d)}
 </div>
-`}`;
+`;
 box.appendChild(card);
 if (me.role === 'officer') { renderSplitTools(pr, d); renderShinkanTools(pr, d); }
 if (mine && !locked) { $('#st-' + pr.id).value = mine.status; $('#le-' + pr.id).value = mine.lateEarly; $('#tp-' + pr.id).value = mine.transport || (mine.car ? 'driver' : 'passenger'); $('#dep-' + pr.id).value = mine.departure || 'first'; $('#col-' + pr.id).value = mine.color || ''; }
@@ -872,9 +876,17 @@ async function loadOfficerExtras() {
   // 変更リクエスト
   try {
     const j = await api('/change-requests');
-    $('#crBody').innerHTML = j.changeRequests.length ? j.changeRequests.map((c) => `
-      <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${c.desiredStatus === 'present' ? '出席' : '欠席'}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}</p>`).join('')
-      : '変更リクエストはまだありません。';
+    const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending');
+    const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
+    $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
+      <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${c.desiredStatus === 'present' ? '出席' : '欠席'}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
+      <button class="sub" data-crdecide="approved" data-crid="${c.id}">承認して回答に反映</button>
+      <button class="sub" data-crdecide="rejected" data-crid="${c.id}">却下</button></p>`).join('') : '<p class="meta">対応待ちのリクエストはありません。</p>')
+      + done.slice(-10).map((c) => `<p class="meta" style="opacity:.65">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${c.desiredStatus === 'present' ? '出席' : '欠席'}（${c.status === 'approved' ? '承認済み' : '却下済み'}）</p>`).join('');
+    document.querySelectorAll('[data-crdecide]').forEach((b) => b.onclick = async () => {
+      try { await api('/change-requests/' + b.dataset.crid + '/decide', { method: 'POST', body: JSON.stringify({ decision: b.dataset.crdecide }) }); loadOfficerExtras(); refresh(); }
+      catch (e) { alert(e.message); }
+    });
   } catch { $('#crBody').textContent = '読み込めませんでした'; }
 }
 $('#dlSave').onclick = async () => {
