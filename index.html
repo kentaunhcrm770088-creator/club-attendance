@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-19</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-20</p>
 </div>
 </section>
 
@@ -364,15 +364,24 @@ async function renderPractices() {
 const box = $('#tab-practices');
 if (!practices.length) { box.innerHTML = '<div class="card">練習はまだ登録されていません。</div>'; return;}
 box.innerHTML = '';
+let autoOpened = false;
 for (const pr of practices) {
 const d = await api('/practices/' + pr.id + '/detail');
 const mine = d.responses.find((r) => r.memberId === me.id);
 const present = d.responses.filter((r) => r.status === 'present');
 const cars = present.filter((r) => r.car);
 const locked = me.role !== 'officer' && pr.deadline && new Date() > new Date(pr.deadline);
+const dowJa = '日月火水木金土'[new Date(pr.date + 'T00:00:00').getDay()];
+const mdLabel = pr.date.slice(5).replace('-', '/');
+const mySummary = !mine ? '' : mine.status !== 'present' ? '欠席' : '出席・' + transportText(mine) + (mine.transport !== 'pin' ? '・' + departureText(mine) : '');
+const badge = mine ? '<span style="color:#2e7d32;font-weight:bold">回答済み</span>' : '<span style="color:#d32f2f;font-weight:bold">未回答</span>';
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
-<h2>${esc(pr.date)} ${esc(pr.start)}〜${esc(pr.end)}　${esc(pr.place)}（${esc(pr.type)}）</h2>
+<div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span></div>
+<div style="text-align:right;white-space:nowrap">${badge}${mySummary ? `<br><span class="meta">${esc(mySummary)}</span>` : ''}<br><span class="meta" data-arrow="${pr.id}">▼</span></div>
+</div>
+<div data-prbody="${pr.id}" style="display:none;margin-top:8px">
 <p class="meta">${pr.deadline? '回答期限：' + esc(pr.deadline.replace('T', ' ')) + '　': ''}${esc(pr.note || '')}</p>
 ${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${locked ? `
@@ -410,11 +419,20 @@ ${sortByGradeDesc(d.responses).map((r) => `<tr><td>${esc(r.member.name)}</td><td
 ${renderAllocation(d)}
 ${d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
 </details>` : renderAllocation(d)}
+</div>
 `}`;
 box.appendChild(card);
 if (me.role === 'officer') { renderSplitTools(pr, d); renderShinkanTools(pr, d); }
 if (mine && !locked) { $('#st-' + pr.id).value = mine.status; $('#le-' + pr.id).value = mine.lateEarly; $('#tp-' + pr.id).value = mine.transport || (mine.car ? 'driver' : 'passenger'); $('#dep-' + pr.id).value = mine.departure || 'first'; $('#col-' + pr.id).value = mine.color || ''; }
+if (!autoOpened && !mine && !locked) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
 }
+box.querySelectorAll('[data-prhead]').forEach((h) => h.onclick = () => {
+const body = box.querySelector('[data-prbody="' + h.dataset.prhead + '"]');
+const arrow = h.querySelector('[data-arrow]');
+const open = body.style.display !== 'none';
+body.style.display = open ? 'none' : '';
+if (arrow) arrow.textContent = open ? '▼' : '▲';
+});
 box.querySelectorAll('[data-answer]').forEach((b) => b.onclick = async () => {
 const id = b.dataset.answer;
 try {
