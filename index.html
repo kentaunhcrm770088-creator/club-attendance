@@ -49,16 +49,16 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-25</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-26</p>
 </div>
 </section>
 
 <!-- 本体 -->
 <section id="appView" style="display:none">
 <div class="tabs">
-<button data-tab="practices" class="on">練習と回答</button>
-<button data-tab="today" id="todayTab">今日の出席一覧</button>
-<button data-tab="officer" id="officerTab" style="display:none">幹部メニュー</button>
+<button data-tab="practices" class="on">🏸 練習と回答</button>
+<button data-tab="today" id="todayTab">📋 今日の出席一覧</button>
+<button data-tab="officer" id="officerTab" style="display:none">⚙️ 幹部メニュー</button>
 </div>
 
 <p class="meta" id="myInfo" style="padding:0 4px"></p>
@@ -66,7 +66,7 @@ label { font-size: 13px; color: #444;}
 
 <div id="tab-today" style="display:none">
 <div class="card">
-<h2>今日の出席一覧</h2>
+<h2>📋 今日の出席一覧</h2>
 <div id="todayBody">読み込み中…</div>
 <button class="sub" id="copyToday">一覧をテキストでコピー</button>
 <button class="sub" id="csvToday">CSVでダウンロード</button>
@@ -75,7 +75,7 @@ label { font-size: 13px; color: #444;}
 
 <div id="tab-officer" style="display:none">
 <div class="card">
-<h2>練習を登録</h2>
+<h2>📅 練習を登録</h2>
 <label>日付</label><input type="date" id="pDate">
 <div class="row"><div><label>開始</label><input type="time" id="pStart"></div><div><label>終了</label><input type="time" id="pEnd"></div></div>
 <label>場所</label><select id="pPlace"><option>春日</option><option>カピオ</option><option>北条</option><option>豊里</option><option>洞峰</option><option>吉沼</option><option>桜</option></select>
@@ -88,7 +88,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="weekMsg"></div>
 </div>
 <div class="card" id="allocCard">
-<h2>車割を作成</h2>
+<h2>🚗 車割を作成</h2>
 <label>練習</label><select id="allocPractice"></select>
 <div id="allocBody"></div>
 <button class="sub" id="allocAuto">自動割り振り</button>
@@ -96,7 +96,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="allocMsg"></div>
 </div>
 <div class="card">
-<h2>出席表の表示</h2>
+<h2>📋 出席表の表示</h2>
 <label>練習</label><select id="sheetPractice"></select>
 <div id="sheetBody" style="margin-top:8px"></div>
 <button class="sub" id="sheetCsv">出席者リストを表で出力（CSV）</button>
@@ -108,23 +108,23 @@ label { font-size: 13px; color: #444;}
 </div>
 </div>
 <div class="card">
-<h2>色ごとの人数を見る</h2>
+<h2>🎨 色ごとの人数を見る</h2>
 <label>練習</label><select id="colorPractice"></select>
 <div id="colorBody" class="meta" style="margin-top:8px"></div>
 </div>
 <div class="card">
-<h2>練習の回答期限を変更</h2>
+<h2>⏰ 練習の回答期限を変更</h2>
 <label>練習</label><select id="dlPractice"></select>
 <label>新しい回答期限</label><input type="datetime-local" id="dlValue">
 <button class="primary" id="dlSave">期限を保存</button>
 <div class="err" id="dlMsg"></div>
 </div>
 <div class="card">
-<h2>今月の出欠変更回数</h2>
+<h2>🔁 今月の出欠変更回数</h2>
 <div id="chgBody" class="meta">読み込み中…</div>
 </div>
 <div class="card">
-<h2>交通費計算</h2>
+<h2>⛽ 交通費計算</h2>
 <label>対象の月</label><input type="month" id="tcMonth">
 <label>レギュラー価格（円/L）</label><input type="number" id="tcGasRegular" min="0" step="0.1" placeholder="例：170">
 <label>ハイオク価格（円/L）</label><input type="number" id="tcGasHigh" min="0" step="0.1" placeholder="例：181">
@@ -142,12 +142,12 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="tcMsg"></div>
 </div>
 <div class="card">
-<h2>部員の役割・学年・燃費を変更</h2>
+<h2>👥 部員の役割・学年・燃費を変更</h2>
 <input id="roleSearch" placeholder="名前で検索" style="margin-bottom:8px">
 <div id="roleBody" style="max-height:320px;overflow-y:auto"></div>
 </div>
 <div class="card">
-<h2>幹部パスワードを変更</h2>
+<h2>🔑 幹部パスワードを変更</h2>
 <p class="meta">幹部パスワードは全幹部で共通の1つです。代替わりのときはここで変更して、新しいパスワードを次の幹部に伝えてください。</p>
 <label>現在のパスワード</label><input type="password" id="opwCurrent" autocomplete="current-password">
 <label>新しいパスワード（4文字以上）</label><input type="password" id="opwNew" autocomplete="new-password">
@@ -155,7 +155,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="opwMsg"></div>
 </div>
 <div class="card">
-<h2>変更リクエスト（期限後の出欠変更）</h2>
+<h2>📩 変更リクエスト（期限後の出欠変更）</h2>
 <div id="crBody">読み込み中…</div>
 </div>
 </div>
