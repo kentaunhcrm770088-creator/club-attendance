@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-10</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-11</p>
 </div>
 </section>
 
@@ -365,7 +365,7 @@ const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <h2>${esc(pr.date)} ${esc(pr.start)}〜${esc(pr.end)}　${esc(pr.place)}（${esc(pr.type)}）</h2>
 <p class="meta">${pr.deadline? '回答期限：' + esc(pr.deadline.replace('T', ' ')) + '　': ''}${esc(pr.note || '')}</p>
-${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（${cars.reduce((a, r) => a + (r.seats || 0), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
+${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${locked ? `
 <p class="meta">回答期限を過ぎています${mine ? '（現在の回答：' + (mine.status === 'present' ? '出席' : '欠席') + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <label>変更後の出欠</label><select id="cr-st-${pr.id}"><option value="present">出席に変更</option><option value="absent">欠席に変更</option></select>
@@ -378,7 +378,7 @@ ${renderAllocation(d)}
 <div><label>遅刻（ピンの人だけ）</label><select id="le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
 </div>
 <div class="row">
-<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="seats-${pr.id}" min="0" placeholder="乗車人数（車出しのとき）" value="${mine && mine.car? mine.seats: ''}"></div>
+<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car? mine.seats: ''}"></div>
 <div><label>出発（ピン以外）</label><select id="dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
 </div>
 <label>色分け</label><select id="col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
@@ -539,9 +539,9 @@ box.innerHTML = j.items.map((it) => {
 const title = `${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`;
 todayText += `\n`;
 const rows = it.responses.map((r) => {
-todayText += `${r.member.name}：${r.status === 'present'? '出席': '欠席'}${r.car? ' 車○（' + r.seats + '人）': ''}${lateEarlyText(r)? ' ' + lateEarlyText(r): ''}${r.comment? ' ' + r.comment: ''}\n`;
-todayCsv += `"${title}","${r.member.name}","${r.status === 'present'? '出席': '欠席'}","${r.car? '○（' + r.seats + '人）': ''}","${lateEarlyText(r)}","${(r.comment || '').replace(/"/g, '""')}"\n`;
-return `<tr><td>${esc(r.member.name)}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${r.car? '○（' + r.seats + '人）': ''}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`;
+todayText += `${r.member.name}：${r.status === 'present'? '出席': '欠席'}${r.car? ' 車○（定員' + r.seats + '人）': ''}${lateEarlyText(r)? ' ' + lateEarlyText(r): ''}${r.comment? ' ' + r.comment: ''}\n`;
+todayCsv += `"${title}","${r.member.name}","${r.status === 'present'? '出席': '欠席'}","${r.car? '○（定員' + r.seats + '人）': ''}","${lateEarlyText(r)}","${(r.comment || '').replace(/"/g, '""')}"\n`;
+return `<tr><td>${esc(r.member.name)}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${r.car? '○（定員' + r.seats + '人）': ''}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`;
 }).join('');
 const fakeDetail = { allocation: it.allocation};
 return `<h2>${esc(title)}</h2><table><tr><th>名前</th><th>出欠</th><th>車</th><th>遅刻早退</th><th>コメント</th></tr>${rows}</table>` + renderAllocation(fakeDetail);
@@ -604,14 +604,14 @@ let needs = '';
 ['first', 'second'].forEach((dep) => {
   const riders = passengers.filter((p) => (p.departure || 'first') === dep).length;
   const selD = drivers.filter((d) => allocSelected.has(d.memberId) && (d.departure || 'first') === dep);
-  const cap = selD.reduce((a, d) => a + (d.seats || 0), 0);
+  const cap = selD.reduce((a, d) => a + Math.max(0, (d.seats || 0) - 1), 0);
   if (!riders && !selD.length) return;
   const shortage = riders - cap;
   const need = shortage > 0 ? Math.ceil(shortage / 4) : 0;
-  needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／選んだ車の定員 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
+  needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／選んだ車に乗れる同乗者 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
 });
 $('#allocBody').innerHTML = drivers.length? '<p class="meta">出す車を選んでください（選ばれなかった車出し希望者は同乗者になります）</p>' + needs + drivers.map((d) => `
-<p class="meta"><label><input type="checkbox" class="chk driver-use" data-driver="${d.memberId}" ${allocSelected.has(d.memberId) ? 'checked' : ''}> <b>🚗 ${esc(d.member.name)}号車（${departureText(d)}・${d.seats}人まで）</b></label></p>
+<p class="meta"><label><input type="checkbox" class="chk driver-use" data-driver="${d.memberId}" ${allocSelected.has(d.memberId) ? 'checked' : ''}> <b>🚗 ${esc(d.member.name)}号車（${departureText(d)}・定員${d.seats}人）</b></label></p>
 ${allocSelected.has(d.memberId) ? passengers.map((p) => `<label><input type="checkbox" class="chk alloc-chk" data-driver="${d.memberId}" data-pass="${p.memberId}" ${(cur[d.memberId] || []).includes(p.memberId)? 'checked': ''}> ${esc(p.member.name)}（${departureText(p)}${p.car ? '・車出し希望' : ''}）</label><br>`).join('') : ''}
 `).join(''): '<p class="meta">車を出せる出席者がいません。</p>';
 document.querySelectorAll('.driver-use').forEach((c) => c.onchange = () => {
@@ -639,7 +639,7 @@ const out = {}; drivers.forEach((d) => { out[d.memberId] = []; });
 ['first', 'second'].forEach((dep) => {
 const ds = drivers.filter((x) => (x.departure || 'first') === dep);
 passengers.filter((p) => (p.departure || 'first') === dep).forEach((p) => {
-const target = ds.filter((x) => out[x.memberId].length < x.seats).sort((a, b) => out[a.memberId].length - out[b.memberId].length)[0];
+const target = ds.filter((x) => out[x.memberId].length < Math.max(0, (x.seats || 0) - 1)).sort((a, b) => out[a.memberId].length - out[b.memberId].length)[0];
 if (target) out[target.memberId].push(p.memberId);
 });
 });
