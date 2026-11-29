@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-29</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-30</p>
 </div>
 </section>
 
@@ -411,7 +411,7 @@ ${isCarGym ? `<div class="row">
 <div><label>出発（ピン以外）</label><select id="cr-dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
 </div>` : ''}
 <label>色分け</label><select id="cr-col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
-<label>コメント</label><input id="cr-cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
+<input type="hidden" id="cr-cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
 <label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：車が出せなくなったため同乗に変えたいです">
 <button class="primary" data-changereq="${pr.id}">変更リクエストを送る</button>`}
 ` : `
