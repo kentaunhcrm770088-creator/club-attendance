@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-23</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-24</p>
 </div>
 </section>
 
@@ -101,6 +101,11 @@ label { font-size: 13px; color: #444;}
 <div id="sheetBody" style="margin-top:8px"></div>
 <button class="sub" id="sheetCsv">出席者リストを表で出力（CSV）</button>
 <button class="sub" id="sheetImg">出席者リストを画像でダウンロード</button>
+<button class="sub" id="sheetOptToggle" style="font-size:13px;padding:4px 10px">▽ オプション（2部練・新歓練）</button>
+<div id="sheetOpts" style="display:none">
+<div id="split-sheet"></div>
+<div id="shinkan-sheet"></div>
+</div>
 </div>
 <div class="card">
 <h2>色ごとの人数を見る</h2>
@@ -374,6 +379,7 @@ const mine = d.responses.find((r) => r.memberId === me.id);
 const present = d.responses.filter((r) => r.status === 'present');
 const cars = present.filter((r) => r.car);
 const locked = pr.deadline && new Date() > new Date(pr.deadline);
+const isCarGym = ['北条', '豊里', '吉沼', '洞峰'].some((g) => pr.place.includes(g));
 const myPendingCR = myCRList.filter((c) => c.practiceId === pr.id && (c.status || 'pending') === 'pending').slice(-1)[0];
 const dowJa = '日月火水木金土'[new Date(pr.date + 'T00:00:00').getDay()];
 const mdLabel = pr.date.slice(5).replace('-', '/');
@@ -393,12 +399,12 @@ ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSumma
 <p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + mySummary + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <div class="row">
 <div><label>出欠</label><select id="cr-st-${pr.id}"><option value="present">出席</option><option value="absent">欠席</option></select></div>
-<div><label>遅刻（ピンの人だけ）</label><select id="cr-le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
+<div><label>${isCarGym ? '遅刻（ピンの人だけ）' : '遅刻'}</label><select id="cr-le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
 </div>
-<div class="row">
-<div><label>車</label><select id="cr-tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="cr-seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car? mine.seats: ''}"></div>
+${isCarGym ? `<div class="row">
+<div><label>車</label><select id="cr-tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="cr-seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></div>
 <div><label>出発（ピン以外）</label><select id="cr-dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
-</div>
+</div>` : ''}
 <label>色分け</label><select id="cr-col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
 <label>コメント</label><input id="cr-cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
 <label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：車が出せなくなったため同乗に変えたいです">
@@ -406,12 +412,12 @@ ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSumma
 ` : `
 <div class="row">
 <div><label>出欠</label><select id="st-${pr.id}"><option value="present">出席</option><option value="absent">欠席</option></select></div>
-<div><label>遅刻（ピンの人だけ）</label><select id="le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
+<div><label>${isCarGym ? '遅刻（ピンの人だけ）' : '遅刻'}</label><select id="le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
 </div>
-<div class="row">
-<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car? mine.seats: ''}"></div>
+${isCarGym ? `<div class="row">
+<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="seats-${pr.id}" min="0" placeholder="車の定員（運転手含む・車出しのとき）" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></div>
 <div><label>出発（ピン以外）</label><select id="dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
-</div>
+</div>` : ''}
 <label>色分け</label><select id="col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
 <label>コメント</label><input id="cm-${pr.id}" value="${mine? esc(mine.comment): ''}">
 <button class="primary" data-answer="${pr.id}">${mine? '回答を更新する': '回答する'}</button>
@@ -425,19 +431,13 @@ ${me.role === 'officer' ? `
 <table><tr><th>名前</th><th>学年</th><th>出欠</th><th>車</th><th>発</th><th>色分け</th><th>遅刻早退</th><th>コメント</th></tr>
 ${sortByGradeDesc(d.responses).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.member.grade || '')}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${transportText(r)}</td><td>${departureText(r)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
 </table>
-<button class="sub opt-toggle" style="font-size:13px;padding:4px 10px">▽ オプション（2部練・新歓練）</button>
-<div class="opt-body" style="display:none">
-<div id="split-${pr.id}"></div>
-<div id="shinkan-${pr.id}"></div>
-</div>
 ${renderAllocation(d)}
 ${d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
 </details>` : renderAllocation(d)}
 </div>
 `;
 box.appendChild(card);
-if (me.role === 'officer') { renderSplitTools(pr, d); renderShinkanTools(pr, d); }
-if (mine && !locked) { $('#st-' + pr.id).value = mine.status; $('#le-' + pr.id).value = mine.lateEarly; $('#tp-' + pr.id).value = mine.transport || (mine.car ? 'driver' : 'passenger'); $('#dep-' + pr.id).value = mine.departure || 'first'; $('#col-' + pr.id).value = mine.color || ''; }
+if (mine && !locked) { const setN = (k, v) => { const el = document.getElementById(k + '-' + pr.id); if (el) el.value = v; }; setN('st', mine.status); setN('le', mine.lateEarly); setN('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setN('dep', mine.departure || 'first'); setN('col', mine.color || ''); }
 if (mine && locked && !myPendingCR) { const setCr = (k, v) => { const el = $('#cr-' + k + '-' + pr.id); if (el) el.value = v; }; setCr('st', mine.status); setCr('le', mine.lateEarly); setCr('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setCr('dep', mine.departure || 'first'); setCr('col', mine.color || ''); }
 if (!autoOpened && !mine && !locked) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
 }
@@ -451,17 +451,12 @@ if (arrow) arrow.textContent = open ? '▼' : '▲';
 box.querySelectorAll('[data-answer]').forEach((b) => b.onclick = async () => {
 const id = b.dataset.answer;
 try {
+const tpEl = document.getElementById('tp-' + id), depEl = document.getElementById('dep-' + id), seatsEl = document.getElementById('seats-' + id);
 await api('/responses', { method: 'POST', body: JSON.stringify({
-practiceId: id, status: $('#st-' + id).value, transport: $('#tp-' + id).value, departure: $('#dep-' + id).value, color: $('#col-' + id).value,
-seats: $('#seats-' + id).value, lateEarly: $('#le-' + id).value, comment: $('#cm-' + id).value})});
+practiceId: id, status: $('#st-' + id).value, transport: tpEl ? tpEl.value : 'pin', departure: depEl ? depEl.value : 'first', color: $('#col-' + id).value,
+seats: seatsEl ? seatsEl.value : '', lateEarly: $('#le-' + id).value, comment: $('#cm-' + id).value})});
 refresh();
 } catch (e) { alert(e.message);}
-});
-box.querySelectorAll('.opt-toggle').forEach((b) => b.onclick = () => {
-  const body = b.nextElementSibling;
-  const open = body.style.display !== 'none';
-  body.style.display = open ? 'none' : '';
-  b.textContent = (open ? '▽' : '△') + ' オプション（2部練・新歓練）';
 });
 box.querySelectorAll('[data-imgexport]').forEach((b) => b.onclick = async () => {
   const det = await api('/practices/' + b.dataset.imgexport + '/detail');
@@ -489,9 +484,10 @@ box.querySelectorAll('[data-export]').forEach((b) => b.onclick = async () => {
 box.querySelectorAll('[data-changereq]').forEach((b) => b.onclick = async () => {
 const id = b.dataset.changereq;
 try {
+const ctpEl = document.getElementById('cr-tp-' + id), cdepEl = document.getElementById('cr-dep-' + id), cseatsEl = document.getElementById('cr-seats-' + id);
 await api('/change-requests', { method: 'POST', body: JSON.stringify({
-practiceId: id, desiredStatus: $('#cr-st-' + id).value, transport: $('#cr-tp-' + id).value, departure: $('#cr-dep-' + id).value, color: $('#cr-col-' + id).value,
-seats: $('#cr-seats-' + id).value, lateEarly: $('#cr-le-' + id).value, comment: $('#cr-cm-' + id).value, message: $('#cr-msg-' + id).value})});
+practiceId: id, desiredStatus: $('#cr-st-' + id).value, transport: ctpEl ? ctpEl.value : 'pin', departure: cdepEl ? cdepEl.value : 'first', color: $('#cr-col-' + id).value,
+seats: cseatsEl ? cseatsEl.value : '', lateEarly: $('#cr-le-' + id).value, comment: $('#cr-cm-' + id).value, message: $('#cr-msg-' + id).value})});
 alert('変更リクエストを送りました');
 refresh();
 } catch (e) { alert(e.message);}
@@ -512,8 +508,8 @@ function splitGroupsFor(pr, d) {
   const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present'));
   return (pr.split || []).map((g) => ({ ...g, people: present.filter((r) => g.colors.includes(r.color || '')) }));
 }
-function renderSplitTools(pr, d) {
-  const el = document.getElementById('split-' + pr.id); if (!el) return;
+function renderSplitTools(pr, d, elId) {
+  const el = document.getElementById(elId || 'split-' + pr.id); if (!el) return;
   const sp = pr.split;
   const firstColors = sp && sp[0] ? sp[0].colors : [];
   let h = '<h4>2部練</h4>';
@@ -540,10 +536,10 @@ function renderSplitTools(pr, d) {
       { label: '後半', start: el.querySelector('#sp-s2').value, end: el.querySelector('#sp-e2').value, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
     ];
     await api('/practices/' + pr.id + '/split', { method: 'POST', body: JSON.stringify({ groups }) });
-    refresh();
+    refresh(); loadOfficerExtras();
   };
   const clr = el.querySelector('#sp-clear');
-  if (clr) clr.onclick = async () => { await api('/practices/' + pr.id + '/split', { method: 'POST', body: JSON.stringify({ groups: [] }) }); refresh(); };
+  if (clr) clr.onclick = async () => { await api('/practices/' + pr.id + '/split', { method: 'POST', body: JSON.stringify({ groups: [] }) }); refresh(); loadOfficerExtras(); };
   const exp = el.querySelector('#sp-export');
   if (exp) exp.onclick = () => {
     let csv = '時間帯,名前,学年,色分け\n';
@@ -552,8 +548,8 @@ function renderSplitTools(pr, d) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `2部練_${pr.date}.csv`; a.click();
   };
 }
-function renderShinkanTools(pr, d) {
-  const el = document.getElementById('shinkan-' + pr.id); if (!el) return;
+function renderShinkanTools(pr, d, elId) {
+  const el = document.getElementById(elId || 'shinkan-' + pr.id); if (!el) return;
   const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present'));
   const cur = pr.shinkan || [];
   let h = '<h4>新歓練への派遣</h4><p class="meta">派遣する人を選んでください</p>';
@@ -567,7 +563,7 @@ function renderShinkanTools(pr, d) {
   el.querySelector('#sk-save').onclick = async () => {
     const ids = Array.from(el.querySelectorAll('.sk-chk')).filter((c) => c.checked).map((c) => c.value);
     await api('/practices/' + pr.id + '/shinkan', { method: 'POST', body: JSON.stringify({ memberIds: ids }) });
-    refresh();
+    refresh(); loadOfficerExtras();
   };
 }
 
@@ -727,7 +723,11 @@ async function loadOfficerExtras() {
         ? '<table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
           rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
         : '<p class="meta">出席者はまだいません</p>';
+      const prS = practices.find((x) => x.id === ssel.value);
+      if (prS) { renderSplitTools(prS, d, 'split-sheet'); renderShinkanTools(prS, d, 'shinkan-sheet'); }
     };
+    const sot = $('#sheetOptToggle');
+    if (sot) sot.onclick = () => { const o = $('#sheetOpts'); const open = o.style.display !== 'none'; o.style.display = open ? 'none' : ''; sot.textContent = (open ? '▽' : '△') + ' オプション（2部練・新歓練）'; };
     ssel.onchange = showSheet;
     if (practices.length) showSheet();
     $('#sheetCsv').onclick = async () => {
