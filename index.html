@@ -41,15 +41,13 @@ label { font-size: 13px; color: #444;}
 <label>名前</label><input id="authGiven" autocomplete="given-name">
 <label>幹部パスワード（全幹部共通・幹部だけ）</label><input id="authPass" type="password" autocomplete="current-password" placeholder="幹部は共通パスワードを入力／部員は入力いりません">
 <div id="roleRow" style="display:none">
-<label>役割</label>
-<select id="authRole"><option value="member">部員</option><option value="officer">幹部</option></select>
 <label>学年</label>
-<select id="authGrade"><option>1年</option><option>2年</option><option>3年</option><option selected>4年</option><option>5年</option><option>6年</option></select>
+<select id="authGrade"><option>1年</option><option>2年</option><option>3年</option><option selected>4年</option><option>5年</option><option>6年</option><option>その他</option></select>
 </div>
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-28</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-29</p>
 </div>
 </section>
 
@@ -326,7 +324,7 @@ if (pDateEl) pDateEl.onchange = () => {
 $('#authBtn').onclick = async () => {
 $('#authErr').textContent = '';
 try {
-const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authRole').value, grade: $('#authGrade').value};
+const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authPass').value ? 'officer' : 'member', grade: $('#authGrade').value};
 const j = await api(registerMode? '/register': '/login', { method: 'POST', body: JSON.stringify(body)});
 token = j.token; localStorage.setItem('token', token); me = j.member; showApp();
 } catch (e) { $('#authErr').textContent = e.message;}
@@ -886,7 +884,7 @@ async function loadOfficerExtras() {
   const roleQuery = ($('#roleSearch').value || '').trim();
   $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery)).map((m) => `
     <p class="meta">${esc(m.name)}（${m.role === 'officer' ? '幹部' : '部員'}・${esc(m.grade || '')}）
-    <select data-grade="${m.id}">${[1,2,3,4,5,6].map((g) => `<option value="${g}年" ${m.grade === g + '年' ? 'selected' : ''}>${g}年</option>`).join('')}</select>
+    <select data-grade="${m.id}">${[1,2,3,4,5,6].map((g) => `<option value="${g}年" ${m.grade === g + '年' ? 'selected' : ''}>${g}年</option>`).join('')}<option value="その他" ${m.grade === 'その他' ? 'selected' : ''}>その他</option></select>
     <button class="sub" data-role="${m.id}" data-to="${m.role === 'officer' ? 'member' : 'officer'}">${m.role === 'officer' ? '部員にする' : '幹部にする'}</button>
     <br>カタログ燃費：<input type="number" data-fuel="${m.id}" min="0" step="0.1" value="${m.catalogFuel ?? ''}" style="width:76px"> km/L
     燃料：<select data-fueltype="${m.id}"><option value="regular" ${m.fuelType !== 'high' ? 'selected' : ''}>レギュラー</option><option value="high" ${m.fuelType === 'high' ? 'selected' : ''}>ハイオク</option></select>
