@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-13</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-15</p>
 </div>
 </section>
 
@@ -87,7 +87,7 @@ label { font-size: 13px; color: #444;}
 <button class="sub" id="weekNotify" style="margin-top:10px">来週分を作り終えたら通知する</button>
 <div class="err" id="weekMsg"></div>
 </div>
-<div class="card">
+<div class="card" id="allocCard">
 <h2>車割を作成</h2>
 <label>練習</label><select id="allocPractice"></select>
 <div id="allocBody"></div>
@@ -575,8 +575,13 @@ refresh(); alert('登録しました');
 let allocDetail = null;
 async function loadAllocPractices() {
 const sel = $('#allocPractice');
-sel.innerHTML = practices.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
-if (practices.length) loadAlloc();
+// 車割を作るのは北条・豊里・吉沼・洞峰の時だけ。それ以外の練習は車割メニューに出さない
+const CAR_GYMS = ['北条', '豊里', '吉沼', '洞峰'];
+const targets = practices.filter((p) => CAR_GYMS.some((g) => (p.place || '').includes(g)));
+const card = document.getElementById('allocCard');
+if (card) card.style.display = targets.length ? '' : 'none';
+sel.innerHTML = targets.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
+if (targets.length) loadAlloc();
 }
 $('#allocPractice').onchange = loadAlloc;
 let allocSelected = null;
@@ -704,7 +709,9 @@ async function loadOfficerExtras() {
     const presetFor = (pl) => { const k = Object.keys(presets).sort((a, b) => b.length - a.length).find((key) => pl.includes(key)); return k ? presets[k] : undefined; };
     // 実燃費＝カタログ燃費の半分（小数切り捨て）
     const realFuelOf = (m) => m.catalogFuel ? Math.floor(m.catalogFuel / 2) : 0;
-    const places = [...new Set(practices.map((p) => p.place))];
+    // 距離入力は車割を作る体育館（北条・豊里・吉沼・洞峰）だけ出す。交通費は車割の運転にしか発生しないため
+    const CAR_GYMS_TC = ['北条', '豊里', '吉沼', '洞峰'];
+    const places = [...new Set(practices.map((p) => p.place))].filter((pl) => CAR_GYMS_TC.some((g) => pl.includes(g)));
     $('#tcGyms').innerHTML = places.map((pl) => `<label>${esc(pl)}までの往復距離（km）</label><input type="number" class="tc-dist" data-place="${esc(pl)}" min="0" step="0.1" value="${st.settings.gymDistances[pl] ?? presetFor(pl) ?? ''}">`).join('');
     const syncGas = () => {
       const gp = st.settings.gasPrices[tcMonth.value];
