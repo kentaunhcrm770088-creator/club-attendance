@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-24</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-25</p>
 </div>
 </section>
 
@@ -368,12 +368,14 @@ renderPractices();
 // --- 練習と回答 ---
 async function renderPractices() {
 const box = $('#tab-practices');
-if (!practices.length) { box.innerHTML = '<div class="card">練習はまだ登録されていません。</div>'; return;}
+const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+const visible = practices.filter((pr) => pr.date >= todayStr);
+if (!visible.length) { box.innerHTML = '<div class="card">今後の練習はまだ登録されていません。</div>'; return;}
 box.innerHTML = '';
 let myCRList = [];
 try { const j = await api('/change-requests'); myCRList = j.changeRequests.filter((c) => c.memberId === me.id); } catch {}
 let autoOpened = false;
-for (const pr of practices) {
+for (const pr of visible) {
 const d = await api('/practices/' + pr.id + '/detail');
 const mine = d.responses.find((r) => r.memberId === me.id);
 const present = d.responses.filter((r) => r.status === 'present');
