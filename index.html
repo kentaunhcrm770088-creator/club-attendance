@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-18</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-19</p>
 </div>
 </section>
 
@@ -307,6 +307,11 @@ if (pDateEl) pDateEl.onchange = () => {
   else { $('#pStart').value = '18:00'; $('#pEnd').value = '22:00'; }
   if (dow === 1 || dow === 3 || dow === 6) $('#pType').value = '通常練';
   else if (dow === 4) $('#pType').value = '試合練';
+  // 回答期限のデフォルトは、練習日の直前の日曜21時（日曜の練習は1週間前の日曜）。後から手で変えられる
+  const dl = new Date(pDateEl.value + 'T00:00:00');
+  dl.setDate(dl.getDate() - (dow === 0 ? 7 : dow));
+  const pad = (n) => String(n).padStart(2, '0');
+  $('#pDeadline').value = `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
 };
 $('#authBtn').onclick = async () => {
 $('#authErr').textContent = '';
