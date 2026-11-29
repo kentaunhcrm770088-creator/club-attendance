@@ -166,7 +166,7 @@ function monthKeyJST(iso) {
 }
 function changesThisMonth(memberId) {
   const mk = monthKeyJST(new Date().toISOString());
-  return data.changeLog.filter((c) => c.memberId === memberId && monthKeyJST(c.at) === mk).length;
+  return data.changeLog.filter((c) => c.memberId === memberId && c.kind === 'request' && monthKeyJST(c.at) === mk).length;
 }
 
 // --- Web Push（通知） ---
@@ -494,7 +494,7 @@ const server = http.createServer(async (req, res) => {
         updatedAt: new Date().toISOString(),
       };
       const i = data.responses.findIndex((x) => x.practiceId === r.practiceId && x.memberId === r.memberId);
-      if (i >= 0) { data.responses[i] = r; data.changeLog.push({ memberId: me.id, practiceId: r.practiceId, at: new Date().toISOString(), kind: 'update' }); }
+      if (i >= 0) data.responses[i] = r;
       else data.responses.push(r);
       saveData(data);
       return sendJson(res, 200, { response: r });

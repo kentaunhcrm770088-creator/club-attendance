@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-21</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-22</p>
 </div>
 </section>
 
@@ -381,7 +381,7 @@ const badge = mine ? '<span style="color:#2e7d32;font-weight:bold">回答済み<
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
-<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span></div>
+<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span>${locked ? '<br><span style="color:#d32f2f;font-weight:bold">回答期限を過ぎています</span>' : ''}</div>
 <div style="text-align:right;white-space:nowrap">${badge}${mySummary ? `<br><span class="meta">${esc(mySummary)}</span>` : ''}<br><span class="meta" data-arrow="${pr.id}">▼</span></div>
 </div>
 <div data-prbody="${pr.id}" style="display:none;margin-top:8px">
@@ -389,7 +389,7 @@ card.innerHTML = `
 ${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${locked ? `
 ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + (myPendingCR.desiredStatus === 'present' ? '出席' : '欠席') + 'への変更（幹部の承認待ち）</p>' : `
-<p class="meta">回答期限を過ぎています${mine ? '（現在の回答：' + (mine.status === 'present' ? '出席' : '欠席') + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
+<p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + (mine.status === 'present' ? '出席' : '欠席') + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <label>変更後の出欠</label><select id="cr-st-${pr.id}"><option value="present">出席に変更</option><option value="absent">欠席に変更</option></select>
 <label>変更の理由・連絡事項</label><input id="cr-msg-${pr.id}" placeholder="例：用事が入ったため欠席に変えたいです">
 <button class="primary" data-changereq="${pr.id}">変更リクエストを送る</button>`}
