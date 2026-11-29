@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-16</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-17</p>
 </div>
 </section>
 
@@ -786,8 +786,8 @@ async function loadOfficerExtras() {
       const computable = (r) => realFuelOf(r.member) > 0 && !r.noPrice;
       const rows = Object.values(per).sort((a, b) => b.cost - a.cost);
       const total = rows.reduce((a, r) => a + (computable(r) ? Math.ceil(r.cost) : 0), 0);
-      $('#tcResult').innerHTML = rows.length ? '<table><tr><th>名前</th><th>車出し回数</th><th>行き先</th><th>燃費（カタログ→実燃費）</th><th>交通費</th></tr>' +
-        rows.map((r) => `<tr><td>${esc(r.member.name)}</td><td>${r.trips}回</td><td>${Object.entries(r.places).map(([k, v]) => `${esc(k)}×${v}`).join('、')}</td><td>${r.member.catalogFuel ? `カタログ${r.member.catalogFuel}→実燃費${realFuelOf(r.member)}km/L` : '未登録'}（${r.member.fuelType === 'high' ? 'ハイオク' : 'レギュラー'}）</td><td>${computable(r) ? Math.ceil(r.cost).toLocaleString() + '円' : '計算不可'}${r.noPrice ? `（${r.member.fuelType === 'high' ? 'ハイオク' : 'レギュラー'}価格未入力）` : ''}${r.noDist ? '（距離未設定の体育館あり）' : ''}</td></tr>`).join('') +
+      $('#tcResult').innerHTML = rows.length ? '<table><tr><th>名前</th><th>車出し回数</th><th>行き先</th><th>交通費</th></tr>' +
+        rows.map((r) => `<tr><td>${esc(r.member.name)}</td><td>${r.trips}回</td><td>${Object.entries(r.places).map(([k, v]) => `${esc(k)}×${v}`).join('、')}</td><td>${computable(r) ? Math.ceil(r.cost).toLocaleString() + '円' : '計算不可'}${!r.member.catalogFuel ? '（燃費未登録）' : ''}${r.noPrice ? `（${r.member.fuelType === 'high' ? 'ハイオク' : 'レギュラー'}価格未入力）` : ''}${r.noDist ? '（距離未設定の体育館あり）' : ''}</td></tr>`).join('') +
         `</table><p class="meta">合計：${total.toLocaleString()}円（レギュラー ${prices.regular > 0 ? prices.regular : '未入力'}円/L・ハイオク ${prices.high > 0 ? prices.high : '未入力'}円/L で計算）</p>` : '<p class="meta">その月に車出しの記録がありません</p>';
     };
   }
