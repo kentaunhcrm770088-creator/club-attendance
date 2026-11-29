@@ -289,6 +289,12 @@ const server = http.createServer(async (req, res) => {
         if (!officerPasswordIsSet()) return sendJson(res, 401, { error: '幹部パスワードが未設定です。幹部に設定してもらってください' });
         if (!verifyOfficerPassword(password))
           return sendJson(res, 401, { error: '名前かパスワードが違います' });
+      } else if (password) {
+        // 部員がログイン画面で幹部パスワードを入力したら、その場で幹部になってログインする。
+        // 間違っていたらログインさせない（空欄にすれば部員としてログインできる）。
+        if (!officerPasswordIsSet() || !verifyOfficerPassword(password))
+          return sendJson(res, 401, { error: '幹部パスワードが違います。部員の人はパスワード欄を空欄にしてください' });
+        member.role = 'officer';
       }
       const token = crypto.randomBytes(24).toString('hex');
       data.sessions[token] = member.id;
@@ -299,21 +305,6 @@ const server = http.createServer(async (req, res) => {
     if (!me) return sendJson(res, 401, { error: 'ログインが必要です' });
 
     if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id) } });
-    if (p === '/api/me/promote' && req.method === 'POST') {
-      // 部員として登録済みでも、幹部パスワード（全幹部共通）を入力すればその場で幹部になれる
-      if (me.role === 'officer') return sendJson(res, 200, { member: publicMember(me) });
-      const b = await readBody(req);
-      const password = b.password || '';
-      if (officerPasswordIsSet()) {
-        if (!verifyOfficerPassword(password)) return sendJson(res, 400, { error: '幹部パスワードが違います' });
-      } else {
-        if (password.length < 4) return sendJson(res, 400, { error: '幹部パスワードは4文字以上必要です' });
-        setOfficerPassword(password);
-      }
-      me.role = 'officer';
-      saveData(data);
-      return sendJson(res, 200, { member: publicMember(me) });
-    }
     if (p === '/api/settings' && req.method === 'GET') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが見られます' });
       return sendJson(res, 200, { settings: publicSettings(), presets: GYM_DISTANCE_PRESETS });
