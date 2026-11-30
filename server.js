@@ -511,6 +511,25 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    // --- 車割の最終確定（幹部のみ・直前確認で確定した運転手が正式版になる） ---
+    const finMatch = p.match(/^\/api\/practices\/([^/]+)\/finalize$/);
+    if (finMatch && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
+      const practice = data.practices.find((x) => x.id === finMatch[1]);
+      if (!practice) return sendJson(res, 404, { error: '練習が見つかりません' });
+      const b = await readBody(req);
+      const driverIds = Array.isArray(b.driverIds) ? b.driverIds : [];
+      const drvSet = new Set(driverIds);
+      const oldAlloc = data.allocations[practice.id] || {};
+      const newAlloc = {};
+      for (const d of driverIds) newAlloc[d] = (oldAlloc[d] || []).filter((x) => !drvSet.has(x));
+      data.allocations[practice.id] = newAlloc;
+      practice.finalConfirmedAt = new Date().toISOString();
+      saveData(data);
+      notifyMembers(allMemberIdsExcept(me.id), { title: '車割が最終確定しました', body: `${practice.date} ${practice.place}の車割が最終確定しました` }).catch(() => {});
+      return sendJson(res, 200, { practice, allocation: newAlloc });
+    }
+
     // --- 期限後の変更リクエスト ---
     if (p === '/api/change-requests' && req.method === 'POST') {
       const b = await readBody(req);

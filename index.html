@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-30-33</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-34</p>
 </div>
 </section>
 
@@ -72,6 +72,7 @@ label { font-size: 13px; color: #444;}
 </div>
 
 <div id="tab-officer" style="display:none">
+<div id="finalConfirmBox"></div>
 <div class="card">
 <h2>📅 練習を登録</h2>
 <label>日付</label><input type="date" id="pDate">
@@ -365,6 +366,7 @@ async function refresh() {
 const [p, m] = await Promise.all([api('/practices'), api('/members')]);
 practices = p.practices; members = m.members;
 renderPractices();
+renderFinalConfirm();
 }
 
 // --- 練習と回答 ---
@@ -942,6 +944,48 @@ $('#opwSave').onclick = async () => {
     $('#opwCurrent').value = ''; $('#opwNew').value = '';
   } catch (e) { $('#opwMsg').textContent = e.message; }
 };
+
+// --- 車出し最終確認（開始15分前〜終了まで幹部メニューの一番上に出現し、確定すると消える） ---
+let finSig = '';
+async function renderFinalConfirm() {
+  const box = $('#finalConfirmBox'); if (!box) return;
+  if (!me || me.role !== 'officer') { box.innerHTML = ''; finSig = ''; return; }
+  const CAR_GYMS_FIN = ['北条', '豊里', '吉沼', '洞峰'];
+  const nowJst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+  const targets = practices.filter((pr) => {
+    if (!CAR_GYMS_FIN.some((g) => (pr.place || '').includes(g))) return false;
+    if (pr.finalConfirmedAt) return false;
+    const start = new Date(pr.date + 'T' + (pr.start || '18:00'));
+    const end = new Date(pr.date + 'T' + (pr.end || '22:00'));
+    return nowJst >= new Date(start.getTime() - 15 * 60000) && nowJst <= end;
+  });
+  const sig = targets.map((t) => t.id).join(',');
+  if (!targets.length) { box.innerHTML = ''; finSig = ''; return; }
+  if (sig === finSig && box.innerHTML) return;
+  finSig = sig;
+  let html = '';
+  for (const pr of targets) {
+    const d = await api('/practices/' + pr.id + '/detail');
+    const savedDrivers = Object.keys(d.allocation || {});
+    const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && !(pr.shinkan || []).includes(r.memberId)));
+    html += `<div class="card" style="border:2px solid #d32f2f">
+      <h2>🚗 車出し最終確認</h2>
+      <p class="meta">${esc(pr.date)} ${esc(pr.start)}〜${esc(pr.end)} ${esc(pr.place)}（${esc(pr.type)}）</p>
+      <p class="meta">保存されている運転手：${savedDrivers.length ? savedDrivers.map((id) => esc((members.find((m) => m.id === id) || {}).name || '?')).join('、') : 'なし（車割が未保存）'}</p>
+      <p class="meta">車出しはこれでいいですか？違う場合は、実際に運転する人を選び直して確定してください（ここで確定したものが最終版です）。</p>
+      ${present.map((r) => `<label><input type="checkbox" class="chk fin-driver" data-practice="${pr.id}" value="${r.memberId}" ${savedDrivers.includes(r.memberId) ? 'checked' : ''}> ${esc(r.member.name)}（${esc(r.member.grade || '')}）${r.car ? '・車出し希望' : ''}</label><br>`).join('')}
+      <button class="primary" data-finalize="${pr.id}" style="margin-top:8px">これで確定</button>
+    </div>`;
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('[data-finalize]').forEach((b) => b.onclick = async () => {
+    const pid = b.dataset.finalize;
+    const driverIds = [...box.querySelectorAll('.fin-driver[data-practice="' + pid + '"]:checked')].map((c) => c.value);
+    if (!confirm('この運転手で最終確定しますか？')) return;
+    try { await api('/practices/' + pid + '/finalize', { method: 'POST', body: JSON.stringify({ driverIds }) }); alert('最終確定しました'); finSig = ''; refresh(); } catch (e) { alert(e.message); }
+  });
+}
+setInterval(() => { renderFinalConfirm(); }, 60000);
 
 // --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
