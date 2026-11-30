@@ -584,6 +584,23 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { practice });
     }
 
+    // --- 練習の削除（幹部のみ・回答や車割も一緒に消す） ---
+    const delPracticeMatch = p.match(/^\/api\/practices\/([^/]+)\/delete$/);
+    if (delPracticeMatch && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
+      const pid = delPracticeMatch[1];
+      const idx = data.practices.findIndex((x) => x.id === pid);
+      if (idx < 0) return sendJson(res, 404, { error: '練習が見つかりません' });
+      data.practices.splice(idx, 1);
+      data.responses = data.responses.filter((r) => r.practiceId !== pid);
+      delete data.allocations[pid];
+      data.changeRequests = (data.changeRequests || []).filter((c) => c.practiceId !== pid);
+      data.changeLog = (data.changeLog || []).filter((c) => c.practiceId !== pid);
+      if (data.reminded) delete data.reminded[pid];
+      saveData(data);
+      return sendJson(res, 200, { ok: true });
+    }
+
     // --- 練習詳細（集計） ---
     const detailMatch = p.match(/^\/api\/practices\/([^/]+)\/detail$/);
     if (detailMatch && req.method === 'GET') {

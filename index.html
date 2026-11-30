@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-30</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-29-31</p>
 </div>
 </section>
 
@@ -433,6 +433,7 @@ ${me.role === 'officer' ? `
 <button class="sub" data-export="${pr.id}">出席者リストを表で出力（名前・学年・車）</button>
 <button class="sub" data-imgexport="${pr.id}">出席者リストを画像でダウンロード</button>
 <button class="sub" data-allocimg="${pr.id}">車割を画像でダウンロード</button>
+<button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f">この練習を削除（回答も全部消えます）</button>
 <table><tr><th>名前</th><th>学年</th><th>出欠</th><th>車</th><th>発</th><th>色分け</th><th>遅刻早退</th><th>コメント</th></tr>
 ${sortByGradeDesc(d.responses).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.member.grade || '')}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${transportText(r)}</td><td>${departureText(r)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
 </table>
@@ -487,6 +488,10 @@ box.querySelectorAll('[data-export]').forEach((b) => b.onclick = async () => {
   const det = await api('/practices/' + b.dataset.export + '/detail');
   const pr2 = practices.find((x) => x.id === b.dataset.export);
   exportPractice(encodeURIComponent(JSON.stringify(det)), pr2 || 'practice');
+});
+box.querySelectorAll('[data-delpractice]').forEach((b) => b.onclick = async () => {
+if (!confirm('この練習と、全員の回答を削除します。よろしいですか？')) return;
+try { await api('/practices/' + b.dataset.delpractice + '/delete', { method: 'POST', body: '{}' }); alert('削除しました'); refresh(); } catch (e) { alert(e.message); }
 });
 box.querySelectorAll('[data-changereq]').forEach((b) => b.onclick = async () => {
 const id = b.dataset.changereq;
