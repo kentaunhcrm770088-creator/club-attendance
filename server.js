@@ -526,7 +526,6 @@ const server = http.createServer(async (req, res) => {
       data.allocations[practice.id] = newAlloc;
       practice.finalConfirmedAt = new Date().toISOString();
       saveData(data);
-      notifyMembers(allMemberIdsExcept(me.id), { title: '車割が最終確定しました', body: `${practice.date} ${practice.place}の車割が最終確定しました` }).catch(() => {});
       return sendJson(res, 200, { practice, allocation: newAlloc });
     }
 

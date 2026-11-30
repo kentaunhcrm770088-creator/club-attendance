@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-34</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-35</p>
 </div>
 </section>
 
@@ -641,10 +641,8 @@ const sel = $('#allocPractice');
 // 車割を作るのは北条・豊里・吉沼・洞峰の時だけ。それ以外の練習は車割メニューに出さない
 const CAR_GYMS = ['北条', '豊里', '吉沼', '洞峰'];
 const targets = practices.filter((p) => CAR_GYMS.some((g) => (p.place || '').includes(g)));
-const card = document.getElementById('allocCard');
-if (card) card.style.display = targets.length ? '' : 'none';
-sel.innerHTML = targets.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
-if (targets.length) loadAlloc();
+sel.innerHTML = targets.length ? targets.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('') : '<option value="">車割を作る練習がありません</option>';
+if (targets.length) loadAlloc(); else { allocDetail = null; $('#allocBody').innerHTML = '<p class="meta">車割は北条・豊里・吉沼・洞峰の練習がある時に作れます。</p>'; }
 }
 $('#allocPractice').onchange = loadAlloc;
 let allocSelected = null;
