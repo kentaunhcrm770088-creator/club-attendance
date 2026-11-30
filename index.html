@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-35</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-36</p>
 </div>
 </section>
 
@@ -139,6 +139,13 @@ label { font-size: 13px; color: #444;}
 <button class="primary" id="tcCalc">計算する</button>
 <div id="tcResult" style="margin-top:8px"></div>
 <div class="err" id="tcMsg"></div>
+</div>
+<div class="card">
+<h2>🗂 過去のデータ</h2>
+<label>練習</label><select id="pastPractice"></select>
+<div id="pastBody" style="margin-top:8px"></div>
+<button class="sub" id="pastCsv">出席者リストを表で出力（CSV）</button>
+<button class="sub" id="pastImg">出席者リストを画像でダウンロード</button>
 </div>
 <div class="card">
 <h2>👥 部員の役割・学年・燃費を変更</h2>
@@ -640,7 +647,8 @@ async function loadAllocPractices() {
 const sel = $('#allocPractice');
 // 車割を作るのは北条・豊里・吉沼・洞峰の時だけ。それ以外の練習は車割メニューに出さない
 const CAR_GYMS = ['北条', '豊里', '吉沼', '洞峰'];
-const targets = practices.filter((p) => CAR_GYMS.some((g) => (p.place || '').includes(g)));
+const todayA = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+const targets = practices.filter((p) => p.date >= todayA && CAR_GYMS.some((g) => (p.place || '').includes(g)));
 sel.innerHTML = targets.length ? targets.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('') : '<option value="">車割を作る練習がありません</option>';
 if (targets.length) loadAlloc(); else { allocDetail = null; $('#allocBody').innerHTML = '<p class="meta">車割は北条・豊里・吉沼・洞峰の練習がある時に作れます。</p>'; }
 }
@@ -733,11 +741,13 @@ $('#allocMsg').textContent = '保存しました'; refresh();
 
 // --- 幹部：期限変更・役割変更・変更リクエスト ---
 async function loadOfficerExtras() {
-  // 出席表の表示
+  const todayO = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const upcoming = practices.filter((p) => p.date >= todayO);
+  // 出席表の表示（終わってない練習だけ。過去分は「過去のデータ」で見る）
   const ssel = $('#sheetPractice');
   if (ssel) {
     const prev = ssel.value;
-    ssel.innerHTML = practices.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
+    ssel.innerHTML = upcoming.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
     if (prev && practices.some((p) => p.id === prev)) ssel.value = prev;
     const showSheet = async () => {
       if (!ssel.value) { $('#sheetBody').innerHTML = ''; return; }
@@ -757,7 +767,7 @@ async function loadOfficerExtras() {
     const sot = $('#sheetOptToggle');
     if (sot) sot.onclick = () => { const o = $('#sheetOpts'); const open = o.style.display !== 'none'; o.style.display = open ? 'none' : ''; sot.textContent = (open ? '▽' : '△') + ' オプション（2部練・新歓練）'; };
     ssel.onchange = showSheet;
-    if (practices.length) showSheet();
+    if (ssel.value) showSheet(); else $('#sheetBody').innerHTML = '';
     $('#sheetCsv').onclick = async () => {
       const d = await api('/practices/' + ssel.value + '/detail');
       exportPractice(encodeURIComponent(JSON.stringify(d)), practices.find((x) => x.id === ssel.value) || 'practice');
@@ -870,7 +880,7 @@ async function loadOfficerExtras() {
   const csel = $('#colorPractice');
   if (csel) {
     const prev = csel.value;
-    csel.innerHTML = practices.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
+    csel.innerHTML = upcoming.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
     if (prev && practices.some((p) => p.id === prev)) csel.value = prev;
     const showColors = async () => {
       if (!csel.value) { $('#colorBody').textContent = ''; return; }
@@ -878,7 +888,54 @@ async function loadOfficerExtras() {
       $('#colorBody').innerHTML = '出席者の色ごと人数：' + colorCounts(d.responses);
     };
     csel.onchange = showColors;
-    if (practices.length) showColors();
+    if (csel.value) showColors(); else $('#colorBody').textContent = '';
+  }
+  // 過去のデータ（終わった練習の出席表・色ごと人数・車割を読み取り専用で表示）
+  const psel = $('#pastPractice');
+  if (psel) {
+    const pastList = practices.filter((p) => p.date < todayO).sort((a, b) => b.date.localeCompare(a.date));
+    const prevP = psel.value;
+    psel.innerHTML = pastList.length ? pastList.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('') : '<option value="">過去の練習がありません</option>';
+    if (prevP && pastList.some((p) => p.id === prevP)) psel.value = prevP;
+    const showPast = async () => {
+      if (!psel.value) { $('#pastBody').innerHTML = ''; return; }
+      const d = await api('/practices/' + psel.value + '/detail');
+      const rows = attendeeRows(d);
+      const skRows = attendeeRowsShinkan(d);
+      let html = (rows.length
+        ? '<table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+          rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        : '<p class="meta">出席者はいませんでした</p>') + (skRows.length
+        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p><table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+          skRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        : '');
+      html += '<p class="meta" style="margin-top:10px">出席者の色ごと人数：' + colorCounts(d.responses) + '</p>';
+      const allocP = d.allocation || {};
+      const drvIds = Object.keys(allocP);
+      if (drvIds.length) {
+        const nameOf = (id) => (members.find((m) => m.id === id) || {}).name || '?';
+        html += '<p class="meta" style="margin-top:10px"><b>車割</b>' + (d.practice.finalConfirmedAt ? '（最終確認済み）' : '') + '</p>' +
+          drvIds.map((drv) => `<p class="meta">🚗 ${esc(nameOf(drv))}：${allocP[drv].length ? allocP[drv].map((x) => esc(nameOf(x))).join('、') : '同乗者なし'}</p>`).join('');
+      }
+      $('#pastBody').innerHTML = html;
+    };
+    psel.onchange = showPast;
+    if (psel.value) showPast();
+    $('#pastCsv').onclick = async () => {
+      if (!psel.value) return;
+      const d = await api('/practices/' + psel.value + '/detail');
+      exportPractice(encodeURIComponent(JSON.stringify(d)), practices.find((x) => x.id === psel.value) || 'practice');
+    };
+    $('#pastImg').onclick = async () => {
+      if (!psel.value) return;
+      const d = await api('/practices/' + psel.value + '/detail');
+      const pr2 = practices.find((x) => x.id === psel.value);
+      const rows = attendeeRows(d);
+      const skRows = attendeeRowsShinkan(d);
+      const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
+      const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''], ...skRows] : rows;
+      downloadTablePng(info, ['名前', '学年', '先発or後発orピン', '車だしor同乗'], imgRows, `出席者リスト_${pr2.date}.png`, true);
+    };
   }
   // 期限変更
   const sel = $('#dlPractice');
@@ -988,7 +1045,7 @@ setInterval(() => { renderFinalConfirm(); }, 60000);
 // --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
   const tab = document.querySelector('#tab-officer');
-  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', '回答期限', '変更回数', '交通費', '役割', '幹部パスワード'];
+  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
   const cards = Array.from(tab.querySelectorAll('.card'));
   cards.sort((a, b) => {
     const ia = order.findIndex((k) => (a.querySelector('h2') || {}).textContent?.includes(k));
