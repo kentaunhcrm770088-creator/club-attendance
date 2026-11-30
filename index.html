@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-11-29-31</p>
+<p class="meta" style="text-align:center">アプリ版 2026-11-30-33</p>
 </div>
 </section>
 
@@ -142,7 +142,7 @@ label { font-size: 13px; color: #444;}
 <div class="card">
 <h2>👥 部員の役割・学年・燃費を変更</h2>
 <input id="roleSearch" placeholder="名前で検索" style="margin-bottom:8px">
-<div id="roleBody" style="max-height:320px;overflow-y:auto"></div>
+<div id="roleBody" style="max-height:70vh;overflow-y:auto;border:1px solid #ddd;border-radius:8px;padding:4px 8px"></div>
 </div>
 <div class="card">
 <h2>🔑 幹部パスワードを変更</h2>
@@ -887,7 +887,7 @@ async function loadOfficerExtras() {
   sel.onchange = setDl; setDl();
   // 役割変更
   const roleQuery = ($('#roleSearch').value || '').trim();
-  $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery)).map((m) => `
+  $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery)).sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja')).map((m) => `
     <p class="meta">${esc(m.name)}（${m.role === 'officer' ? '幹部' : '部員'}・${esc(m.grade || '')}）
     <select data-grade="${m.id}">${[1,2,3,4,5,6].map((g) => `<option value="${g}年" ${m.grade === g + '年' ? 'selected' : ''}>${g}年</option>`).join('')}<option value="その他" ${m.grade === 'その他' ? 'selected' : ''}>その他</option></select>
     <button class="sub" data-role="${m.id}" data-to="${m.role === 'officer' ? 'member' : 'officer'}">${m.role === 'officer' ? '部員にする' : '幹部にする'}</button>
