@@ -47,17 +47,17 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-46</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-47</p>
 </div>
 </section>
 
 <!-- 本体 -->
 <section id="appView" style="display:none">
 <div class="tabs">
-<button data-tab="practices" class="on">🏸 練習と回答</button>
-<button data-tab="avail">🗓 体育館カレンダー</button>
-<button data-tab="today" id="todayTab">📋 今日の出席一覧</button>
-<button data-tab="officer" id="officerTab" style="display:none">⚙️ 幹部メニュー</button>
+<button data-tab="practices" class="on">🏸 出欠</button>
+<button data-tab="avail">🗓 カレンダー</button>
+<button data-tab="today" id="todayTab">📋 今日</button>
+<button data-tab="officer" id="officerTab" style="display:none">⚙️ 幹部</button>
 </div>
 
 <p class="meta" id="myInfo" style="padding:0 4px"></p>
@@ -95,7 +95,7 @@ label { font-size: 13px; color: #444;}
 <div id="autoList" style="margin-top:8px"></div>
 <button class="primary" id="autoRegister" style="display:none;margin-top:8px">選択した練習を登録</button>
 <div class="err" id="autoMsg"></div>
-<button class="primary" id="notifyAuto" style="margin-top:10px">出欠を送信</button>
+<button class="primary" id="notifyAuto" style="margin-top:10px">通知を送信する</button>
 <div class="err" id="weekMsgA"></div>
 </div>
 <div id="manualBox" style="display:none">
@@ -107,7 +107,7 @@ label { font-size: 13px; color: #444;}
 <label>メモ</label><input id="pNote">
 <button class="primary" id="pCreate">登録する</button>
 <div class="err" id="pErr"></div>
-<button class="primary" id="notifyManual" style="margin-top:10px">出欠を送信</button>
+<button class="primary" id="notifyManual" style="margin-top:10px">通知を送信する</button>
 <div class="err" id="weekMsgM"></div>
 </div>
 </div>
