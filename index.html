@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-42</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-43</p>
 </div>
 </section>
 
@@ -66,7 +66,6 @@ label { font-size: 13px; color: #444;}
 <div id="tab-avail" style="display:none">
 <div class="card">
 <h2>🗓 体育館カレンダー</h2>
-<p class="meta">体育館が使える日時の一覧です（朝練など）。</p>
 <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
 <button class="sub" id="avPrev">◀ 前の月</button>
 <b id="avMonthLabel"></b>
@@ -99,6 +98,13 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="pErr"></div>
 <button class="sub" id="weekNotify" style="margin-top:10px">来週分を作り終えたら通知する</button>
 <div class="err" id="weekMsg"></div>
+<details style="margin-top:10px"><summary class="meta">体育館カレンダーから自動登録</summary>
+<p class="meta">月・水・木は18:00〜22:00、土は9:00〜13:00の枠が取れている体育館を候補にします。候補を確認・変更してから登録できます。</p>
+<button class="sub" id="autoLoad">候補を読み込む</button>
+<div id="autoList" style="margin-top:8px"></div>
+<button class="primary" id="autoRegister" style="display:none;margin-top:8px">選択した練習を登録</button>
+<div class="err" id="autoMsg"></div>
+</details>
 </div>
 <div class="card" id="allocCard">
 <h2>🚗 車割を作成</h2>
@@ -670,6 +676,62 @@ date: $('#pDate').value, start: $('#pStart').value, end: $('#pEnd').value, place
 type: $('#pType').value, deadline: $('#pDeadline').value, note: $('#pNote').value})});
 refresh(); alert('登録しました');
 } catch (e) { $('#pErr').textContent = e.message;}
+};
+
+// --- 幹部：体育館カレンダーから練習を自動登録 ---
+const GYMS7 = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
+function defaultDeadline(dateStr) {
+  const dow = new Date(dateStr + 'T00:00:00').getDay();
+  const dl = new Date(dateStr + 'T00:00:00');
+  dl.setDate(dl.getDate() - (dow === 0 ? 7 : dow));
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
+}
+const autoLoadBtn = $('#autoLoad');
+if (autoLoadBtn) autoLoadBtn.onclick = async () => {
+  const listBox = $('#autoList'); const regBtn = $('#autoRegister'); const msg = $('#autoMsg');
+  msg.textContent = '';
+  let avs = [];
+  try { const j = await api('/availabilities'); avs = j.availabilities || []; } catch (e) { msg.textContent = e.message; return; }
+  const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const seen = new Set();
+  const cands = [];
+  for (const a of avs) {
+    if (a.date < todayS) continue;
+    const dow = new Date(a.date + 'T00:00:00').getDay();
+    let start = null, end = null, type = null;
+    if (dow === 1 || dow === 3 || dow === 4) { if (a.start <= '18:00' && a.end >= '22:00') { start = '18:00'; end = '22:00'; type = dow === 4 ? '試合練' : '通常練'; } }
+    else if (dow === 6) { if (a.start <= '09:00' && a.end >= '13:00') { start = '09:00'; end = '13:00'; type = '通常練'; } }
+    if (!start) continue;
+    const key = a.date + '|' + a.place;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (practices.some((p) => p.date === a.date && p.place === a.place)) continue;
+    cands.push({ date: a.date, place: a.place, start, end, type });
+  }
+  cands.sort((x, y) => (x.date + x.place).localeCompare(y.date + y.place));
+  if (!cands.length) { listBox.innerHTML = '<p class="meta">候補がありません（対象の枠がないか、登録済みです）。</p>'; regBtn.style.display = 'none'; return; }
+  listBox.innerHTML = cands.map((c, i) => `<div style="border:1px solid #ddd;border-radius:8px;padding:6px 8px;margin:6px 0">
+    <label><input type="checkbox" class="chk auto-use" data-i="${i}" checked> <b>${fmtDay(c.date)}</b></label>
+    <div class="row"><div><label>場所</label><select class="auto-place" data-i="${i}">${GYMS7.map((g) => `<option ${g === c.place ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+    <div><label>種類</label><select class="auto-type" data-i="${i}">${['通常練', '試合練', 'オフ練', 'その他'].map((t) => `<option ${t === c.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>開始</label><input type="time" class="auto-start" data-i="${i}" value="${c.start}"></div><div><label>終了</label><input type="time" class="auto-end" data-i="${i}" value="${c.end}"></div></div>
+    <label>回答期限</label><input type="datetime-local" class="auto-deadline" data-i="${i}" value="${defaultDeadline(c.date)}">
+  </div>`).join('');
+  regBtn.style.display = '';
+  regBtn.onclick = async () => {
+    const uses = [...listBox.querySelectorAll('.auto-use:checked')].map((el) => Number(el.dataset.i));
+    if (!uses.length) { msg.textContent = '登録する練習が選択されていません'; return; }
+    let ok = 0;
+    for (const i of uses) {
+      const q = (sel) => listBox.querySelector(`${sel}[data-i="${i}"]`);
+      try {
+        await api('/practices', { method: 'POST', body: JSON.stringify({ date: cands[i].date, start: q('.auto-start').value, end: q('.auto-end').value, place: q('.auto-place').value, type: q('.auto-type').value, deadline: q('.auto-deadline').value, note: '' }) });
+        ok++;
+      } catch (e) { msg.textContent = e.message; }
+    }
+    if (ok) { alert(`${ok}件の練習を登録しました`); listBox.innerHTML = ''; regBtn.style.display = 'none'; refresh(); }
+  };
 };
 
 // --- 幹部：車割 ---
