@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-45</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-46</p>
 </div>
 </section>
 
@@ -88,6 +88,17 @@ label { font-size: 13px; color: #444;}
 <div id="finalConfirmBox"></div>
 <div class="card">
 <h2>📅 練習を登録</h2>
+<div class="row"><button class="primary" id="modeAuto">カレンダーから自動入力</button><button class="sub" id="modeManual">手動入力</button></div>
+<div id="autoBox">
+<p class="meta">来週分（次の月曜〜日曜）のうち、月・水・木は18:00〜22:00、土は9:00〜13:00の枠が取れている体育館を候補にします。候補を確認・変更してから登録できます。</p>
+<button class="sub" id="autoLoad">候補を読み込む</button>
+<div id="autoList" style="margin-top:8px"></div>
+<button class="primary" id="autoRegister" style="display:none;margin-top:8px">選択した練習を登録</button>
+<div class="err" id="autoMsg"></div>
+<button class="primary" id="notifyAuto" style="margin-top:10px">出欠を送信</button>
+<div class="err" id="weekMsgA"></div>
+</div>
+<div id="manualBox" style="display:none">
 <label>日付</label><input type="date" id="pDate">
 <div class="row"><div><label>開始</label><input type="time" id="pStart"></div><div><label>終了</label><input type="time" id="pEnd"></div></div>
 <label>場所</label><select id="pPlace"><option>春日</option><option>カピオ</option><option>北条</option><option>豊里</option><option>洞峰</option><option>吉沼</option><option>桜</option></select>
@@ -96,15 +107,9 @@ label { font-size: 13px; color: #444;}
 <label>メモ</label><input id="pNote">
 <button class="primary" id="pCreate">登録する</button>
 <div class="err" id="pErr"></div>
-<button class="sub" id="weekNotify" style="margin-top:10px">来週分を作り終えたら通知する</button>
-<div class="err" id="weekMsg"></div>
-<details style="margin-top:10px"><summary class="meta">体育館カレンダーから自動登録</summary>
-<p class="meta">来週分（次の月曜〜日曜）のうち、月・水・木は18:00〜22:00、土は9:00〜13:00の枠が取れている体育館を候補にします。候補を確認・変更してから登録できます。</p>
-<button class="sub" id="autoLoad">候補を読み込む</button>
-<div id="autoList" style="margin-top:8px"></div>
-<button class="primary" id="autoRegister" style="display:none;margin-top:8px">選択した練習を登録</button>
-<div class="err" id="autoMsg"></div>
-</details>
+<button class="primary" id="notifyManual" style="margin-top:10px">出欠を送信</button>
+<div class="err" id="weekMsgM"></div>
+</div>
 </div>
 <div class="card" id="allocCard">
 <h2>🚗 車割を作成</h2>
@@ -661,13 +666,24 @@ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.dow
 };
 
 // --- 幹部：練習登録 ---
-const wn = $('#weekNotify');
-if (wn) wn.onclick = async () => {
-  try {
-    const r = await api('/notify-week', { method: 'POST', body: '{}' });
-    $('#weekMsg').textContent = `通知しました（${r.count}件の練習）`;
-  } catch (e) { $('#weekMsg').textContent = e.message; }
-};
+[['#notifyAuto', '#weekMsgA'], ['#notifyManual', '#weekMsgM']].forEach(([b, m]) => {
+  const btn = $(b); if (!btn) return;
+  btn.onclick = async () => {
+    try {
+      const r = await api('/notify-week', { method: 'POST', body: '{}' });
+      $(m).textContent = `送信しました（${r.count}件の練習）`;
+    } catch (e) { $(m).textContent = e.message; }
+  };
+});
+// 練習登録の入力方法の切り替え（自動入力／手動入力）
+const modeAutoBtn = $('#modeAuto'); const modeManualBtn = $('#modeManual');
+function setRegMode(auto) {
+  $('#autoBox').style.display = auto ? '' : 'none';
+  $('#manualBox').style.display = auto ? 'none' : '';
+  modeAutoBtn.className = auto ? 'primary' : 'sub';
+  modeManualBtn.className = auto ? 'sub' : 'primary';
+}
+if (modeAutoBtn) { modeAutoBtn.onclick = () => setRegMode(true); modeManualBtn.onclick = () => setRegMode(false); setRegMode(true); }
 $('#pCreate').onclick = async () => {
 $('#pErr').textContent = '';
 try {
