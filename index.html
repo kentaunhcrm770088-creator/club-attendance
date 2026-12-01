@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-49</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-50</p>
 </div>
 </section>
 
@@ -171,11 +171,11 @@ label { font-size: 13px; color: #444;}
 <button class="sub" id="tcFetchGas">価格を自動取得（茨城県の平均価格）</button>
 <p class="meta" id="tcGasNote"></p>
 <div id="tcGyms"></div>
-<details style="margin-top:6px"><summary class="meta">プリセット距離一覧（往復km）</summary>
+<details style="margin-top:6px"><summary class="meta">距離一覧（往復km）</summary>
 <div id="tcPresets" style="margin-top:6px"></div>
-<p class="meta">プリセット自体を変えたい時は、ここを直して「距離と価格を保存」を押してください。</p>
+<p class="meta">距離の初期値を変えたい時は、ここを直して「距離と価格を保存」を押してください。</p>
 </details>
-<p class="meta">距離は主な体育館のプリセット（往復km）が初期値として入ります。違う場合は直して保存してください。燃費はカタログ燃費の半分（小数切り捨て）を実燃費として計算し、金額は切り上げです。各人の金額は、その人の燃料種別（レギュラー／ハイオク）の価格で計算します。カタログ燃費と燃料種別は下の「部員の役割・学年・燃費を変更」で入力してください。</p>
+<p class="meta">距離は、主な体育館までの往復距離が初期設定されています。実際の距離と異なる場合は、修正して保存してください。<br>燃費は、カタログ燃費の半分（小数点以下切り捨て）を実燃費として計算します。ガソリン代は、計算結果を切り上げて算出します。<br>また、ガソリン代は各人の車の燃料種別（レギュラー／ハイオク）に応じた価格で計算されます。<br>カタログ燃費や燃料種別を変更したい場合は、下の「部員の役割・学年・燃費を変更」から入力してください。</p>
 <button class="sub" id="tcSaveSettings">距離と価格を保存</button>
 <button class="primary" id="tcCalc">計算する</button>
 <div id="tcResult" style="margin-top:8px"></div>
@@ -993,8 +993,15 @@ async function loadOfficerExtras() {
   // 変更の数一覧
   const chg = $('#chgBody');
   if (chg) {
-    const sorted = [...members].sort((a, b) => ((b.changesThisMonth || 0) - (a.changesThisMonth || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja'));
-    chg.innerHTML = sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回・${new Date().getFullYear()}年累計${m.changesThisYear || 0}回`).join('<br>');
+    const renderChg = (byYear) => {
+      const key = byYear ? 'changesThisYear' : 'changesThisMonth';
+      const sorted = [...members].sort((a, b) => ((b[key] || 0) - (a[key] || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja'));
+      chg.innerHTML = `<div class="row"><button class="${byYear ? 'sub' : 'primary'}" id="chgByMonth">今月順</button><button class="${byYear ? 'primary' : 'sub'}" id="chgByYear">${new Date().getFullYear()}年累計順</button></div>` +
+        '<div style="margin-top:6px">' + sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回・${new Date().getFullYear()}年累計${m.changesThisYear || 0}回`).join('<br>') + '</div>';
+      $('#chgByMonth').onclick = () => renderChg(false);
+      $('#chgByYear').onclick = () => renderChg(true);
+    };
+    renderChg(false);
   }
   // 色ごとの人数
   const csel = $('#colorPractice');
