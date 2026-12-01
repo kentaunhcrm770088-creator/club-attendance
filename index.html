@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-41</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-42</p>
 </div>
 </section>
 
@@ -67,6 +67,11 @@ label { font-size: 13px; color: #444;}
 <div class="card">
 <h2>🗓 体育館カレンダー</h2>
 <p class="meta">体育館が使える日時の一覧です（朝練など）。</p>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
+<button class="sub" id="avPrev">◀ 前の月</button>
+<b id="avMonthLabel"></b>
+<button class="sub" id="avNext">次の月 ▶</button>
+</div>
 <div id="availBody">読み込み中…</div>
 </div>
 </div>
@@ -1118,17 +1123,30 @@ setInterval(() => { renderFinalConfirm(); }, 60000);
 let availabilities = [];
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const fmtDay = (ds) => { const d = new Date(ds + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${DOW[d.getDay()]}）`; };
+let avMonth = null;
+function shiftMonth(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 async function renderAvail() {
   const box = $('#availBody'); if (!box) return;
+  if (!avMonth) avMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
+  const lbl = $('#avMonthLabel'); if (lbl) lbl.textContent = `${avMonth.split('-')[0]}年${Number(avMonth.split('-')[1])}月`;
   try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch (e) { box.innerHTML = '<p class="meta">読み込めませんでした</p>'; return; }
   const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
-  const list = availabilities.filter((a) => a.date >= todayS).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  if (!list.length) { box.innerHTML = '<p class="meta">登録されている日程はありません。</p>'; return; }
+  const list = availabilities.filter((a) => a.date.startsWith(avMonth)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  if (!list.length) { box.innerHTML = '<p class="meta">この月の登録はありません。</p>'; return; }
   const byDate = {};
   list.forEach((a) => { (byDate[a.date] = byDate[a.date] || []).push(a); });
-  box.innerHTML = Object.keys(byDate).sort().map((ds) => `<p class="meta" style="margin:8px 0 2px"><b>${fmtDay(ds)}</b></p>` +
-    byDate[ds].map((a) => `<p class="meta" style="margin:2px 0 2px 12px">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join('')).join('');
+  box.innerHTML = Object.keys(byDate).sort().map((ds) => { const op = ds < todayS ? 'opacity:.55;' : ''; return `<p class="meta" style="margin:8px 0 2px;${op}"><b>${fmtDay(ds)}</b></p>` +
+    byDate[ds].map((a) => `<p class="meta" style="margin:2px 0 2px 12px;${op}">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join(''); }).join('');
 }
+document.querySelectorAll('#avPrev, #avNext').forEach((b) => b.onclick = () => {
+  if (!avMonth) avMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
+  avMonth = shiftMonth(avMonth, b.id === 'avNext' ? 1 : -1);
+  renderAvail();
+});
 
 // --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
