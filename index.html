@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-47</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-48</p>
 </div>
 </section>
 
@@ -368,8 +368,10 @@ if (pDateEl) pDateEl.onchange = () => {
   const dl = new Date(pDateEl.value + 'T00:00:00');
   dl.setDate(dl.getDate() - (dow === 0 ? 7 : dow));
   const pad = (n) => String(n).padStart(2, '0');
-  $('#pDeadline').value = `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
+  if ($('#pType').value !== 'オフ練') $('#pDeadline').value = `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
 };
+const pTypeEl = $('#pType');
+if (pTypeEl) pTypeEl.onchange = () => { const off = pTypeEl.value === 'オフ練'; const dlEl = $('#pDeadline'); if (dlEl) { dlEl.disabled = off; if (off) dlEl.value = ''; } };
 $('#authBtn').onclick = async () => {
 $('#authErr').textContent = '';
 try {
@@ -433,13 +435,14 @@ const d = await api('/practices/' + pr.id + '/detail');
 const mine = d.responses.find((r) => r.memberId === me.id);
 const present = d.responses.filter((r) => r.status === 'present');
 const cars = present.filter((r) => r.car);
-const locked = pr.deadline && new Date() > new Date(pr.deadline);
+const isOff = pr.type === 'オフ練';
+const locked = !isOff && pr.deadline && new Date() > new Date(pr.deadline);
 const isCarGym = ['北条', '豊里', '吉沼', '洞峰'].some((g) => pr.place.includes(g));
 const myPendingCR = myCRList.filter((c) => c.practiceId === pr.id && (c.status || 'pending') === 'pending').slice(-1)[0];
 const dowJa = '日月火水木金土'[new Date(pr.date + 'T00:00:00').getDay()];
 const mdLabel = pr.date.slice(5).replace('-', '/');
 const mySummary = !mine ? '' : mine.status !== 'present' ? '欠席' : '出席・' + transportText(mine) + (mine.transport !== 'pin' ? '・' + departureText(mine) : '');
-const badge = mine ? '<span style="color:#2e7d32;font-weight:bold">回答済み</span>' : '<span style="color:#d32f2f;font-weight:bold">未回答</span>';
+const badge = isOff ? '<span class="meta" style="font-weight:bold">回答不要</span>' : mine ? '<span style="color:#2e7d32;font-weight:bold">回答済み</span>' : '<span style="color:#d32f2f;font-weight:bold">未回答</span>';
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -449,8 +452,9 @@ card.innerHTML = `
 <div data-prbody="${pr.id}" style="display:none;margin-top:8px">
 <p class="meta">${pr.deadline? '回答期限：' + esc(pr.deadline.replace('T', ' ')) + '　': ''}${esc(pr.note || '')}</p>
 ${(pr.shinkan || []).includes(me.id) ? '<p style="color:#6a1b9a;font-weight:bold">🎉 新歓練の派遣に選ばれています（この日は元の練習ではなく新歓練に参加してください）</p>' : ''}
-${me.role === 'officer' ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
-${locked ? `
+${isOff ? '<p class="meta">オフ練です。参加したい人だけ来てください（出欠の回答は不要です）。</p>' : ''}
+${me.role === 'officer' && !isOff ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
+${isOff ? '' : locked ? `
 ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSummary(myPendingCR) + 'への変更（幹部の承認待ち）</p>' : `
 <p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + mySummary + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <div class="row">
@@ -489,14 +493,14 @@ ${me.role === 'officer' ? `
 ${sortByGradeDesc(d.responses).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.member.grade || '')}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${transportText(r)}</td><td>${departureText(r)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
 </table>
 ${renderAllocation(d)}
-${d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
+${!isOff && d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
 </details>` : renderAllocation(d)}
 </div>
 `;
 box.appendChild(card);
 if (mine && !locked) { const setN = (k, v) => { const el = document.getElementById(k + '-' + pr.id); if (el) el.value = v; }; setN('st', mine.status); setN('le', mine.lateEarly); setN('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setN('dep', mine.departure || 'first'); setN('col', mine.color || ''); }
 if (mine && locked && !myPendingCR) { const setCr = (k, v) => { const el = $('#cr-' + k + '-' + pr.id); if (el) el.value = v; }; setCr('st', mine.status); setCr('le', mine.lateEarly); setCr('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setCr('dep', mine.departure || 'first'); setCr('col', mine.color || ''); }
-if (!autoOpened && !mine && !locked) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
+if (!autoOpened && !mine && !locked && !isOff) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
 }
 box.querySelectorAll('[data-prhead]').forEach((h) => h.onclick = () => {
 const body = box.querySelector('[data-prbody="' + h.dataset.prhead + '"]');
@@ -689,7 +693,7 @@ $('#pErr').textContent = '';
 try {
 await api('/practices', { method: 'POST', body: JSON.stringify({
 date: $('#pDate').value, start: $('#pStart').value, end: $('#pEnd').value, place: $('#pPlace').value,
-type: $('#pType').value, deadline: $('#pDeadline').value, note: $('#pNote').value})});
+type: $('#pType').value, deadline: $('#pType').value === 'オフ練' ? '' : $('#pDeadline').value, note: $('#pNote').value})});
 refresh(); alert('登録しました');
 } catch (e) { $('#pErr').textContent = e.message;}
 };
@@ -749,7 +753,7 @@ if (autoLoadBtn) autoLoadBtn.onclick = async () => {
     for (const i of uses) {
       const q = (sel) => listBox.querySelector(`${sel}[data-i="${i}"]`);
       try {
-        await api('/practices', { method: 'POST', body: JSON.stringify({ date: cands[i].date, start: q('.auto-start').value, end: q('.auto-end').value, place: q('.auto-place').value, type: q('.auto-type').value, deadline: q('.auto-deadline').value, note: '' }) });
+        await api('/practices', { method: 'POST', body: JSON.stringify({ date: cands[i].date, start: q('.auto-start').value, end: q('.auto-end').value, place: q('.auto-place').value, type: q('.auto-type').value, deadline: q('.auto-type').value === 'オフ練' ? '' : q('.auto-deadline').value, note: '' }) });
         ok++;
       } catch (e) { msg.textContent = e.message; }
     }

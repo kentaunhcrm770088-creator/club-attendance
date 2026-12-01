@@ -443,7 +443,7 @@ const server = http.createServer(async (req, res) => {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '練習の登録は幹部だけができます' });
       const b = await readBody(req);
       if (!b.date || !b.place) return sendJson(res, 400, { error: '日付と場所が必要です' });
-      const practice = { id: newId(), date: b.date, start: b.start || '', end: b.end || '', place: b.place, type: b.type || '通常練', deadline: b.deadline || '', note: b.note || '', createdBy: me.id };
+      const practice = { id: newId(), date: b.date, start: b.start || '', end: b.end || '', place: b.place, type: b.type || '通常練', deadline: b.type === 'オフ練' ? '' : (b.deadline || ''), note: b.note || '', createdBy: me.id };
       data.practices.push(practice); saveData(data);
       // 練習は1週間分まとめて連絡するため、登録ごとの通知は送らない
       return sendJson(res, 200, { practice });
@@ -470,6 +470,7 @@ const server = http.createServer(async (req, res) => {
       for (const k of ['date', 'start', 'end', 'place', 'type', 'deadline', 'note']) {
         if (b[k] !== undefined) practice[k] = b[k];
       }
+      if (practice.type === 'オフ練') practice.deadline = '';
       saveData(data);
       return sendJson(res, 200, { practice });
     }
@@ -479,6 +480,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const targetPractice = data.practices.find((x) => x.id === b.practiceId);
       if (!targetPractice) return sendJson(res, 400, { error: '練習が見つかりません' });
+      if (targetPractice.type === 'オフ練') return sendJson(res, 400, { error: 'オフ練は出欠回答が不要です' });
       if (targetPractice.deadline && new Date() > new Date(targetPractice.deadline))
         return sendJson(res, 400, { error: '回答期限を過ぎています。変更リクエストを使ってください' });
       let transport = ['driver', 'passenger', 'pin'].includes(b.transport) ? b.transport : (b.car ? 'driver' : 'passenger');
