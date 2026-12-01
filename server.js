@@ -21,6 +21,7 @@ function saveData(d) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(d, null, 2));
 }
 let data = loadData();
+data.availabilities = data.availabilities || [];
 data.changeRequests = data.changeRequests || [];
 data.changeLog = data.changeLog || [];
 data.settings = data.settings || { gymDistances: {}, gasPrices: {} };
@@ -525,6 +526,42 @@ const server = http.createServer(async (req, res) => {
       practice.finalConfirmedAt = new Date().toISOString();
       saveData(data);
       return sendJson(res, 200, { practice, allocation: newAlloc });
+    }
+
+    // --- 体育館の空き時間 ---
+    if (p === '/api/availabilities' && req.method === 'GET') {
+      return sendJson(res, 200, { availabilities: data.availabilities });
+    }
+    if (p === '/api/availabilities' && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
+      const b = await readBody(req);
+      const exists = (d) => data.availabilities.some((a) => a.date === d && a.place === b.place && a.start === b.start && a.end === b.end);
+      if (b.bulk) {
+        if (!b.from || !b.to || !b.place || !b.start || !b.end) return sendJson(res, 400, { error: '入力が不足しています' });
+        const excl = new Set(Array.isArray(b.exclude) ? b.exclude : []);
+        let added = 0;
+        const cur = new Date(b.from + 'T00:00:00Z');
+        const last = new Date(b.to + 'T00:00:00Z');
+        let guard = 0;
+        while (cur <= last && guard++ < 62) {
+          const ds = cur.toISOString().slice(0, 10);
+          if (!excl.has(ds) && !exists(ds)) { data.availabilities.push({ id: newId(), date: ds, place: b.place, start: b.start, end: b.end }); added++; }
+          cur.setUTCDate(cur.getUTCDate() + 1);
+        }
+        saveData(data);
+        return sendJson(res, 200, { availabilities: data.availabilities, added });
+      }
+      if (!b.date || !b.place || !b.start || !b.end) return sendJson(res, 400, { error: '入力が不足しています' });
+      if (!exists(b.date)) data.availabilities.push({ id: newId(), date: b.date, place: b.place, start: b.start, end: b.end });
+      saveData(data);
+      return sendJson(res, 200, { availabilities: data.availabilities });
+    }
+    const avDelMatch = p.match(/^\/api\/availabilities\/([^/]+)\/delete$/);
+    if (avDelMatch && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
+      data.availabilities = data.availabilities.filter((a) => a.id !== avDelMatch[1]);
+      saveData(data);
+      return sendJson(res, 200, { availabilities: data.availabilities });
     }
 
     // --- 期限後の変更リクエスト ---

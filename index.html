@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-38</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-39</p>
 </div>
 </section>
 
@@ -55,12 +55,21 @@ label { font-size: 13px; color: #444;}
 <section id="appView" style="display:none">
 <div class="tabs">
 <button data-tab="practices" class="on">🏸 練習と回答</button>
+<button data-tab="avail">🗓 空き時間</button>
 <button data-tab="today" id="todayTab">📋 今日の出席一覧</button>
 <button data-tab="officer" id="officerTab" style="display:none">⚙️ 幹部メニュー</button>
 </div>
 
 <p class="meta" id="myInfo" style="padding:0 4px"></p>
 <div id="tab-practices"></div>
+
+<div id="tab-avail" style="display:none">
+<div class="card">
+<h2>🗓 体育館の空き時間</h2>
+<p class="meta">体育館が使える日時の一覧です（朝練など）。</p>
+<div id="availBody">読み込み中…</div>
+</div>
+</div>
 
 <div id="tab-today" style="display:none">
 <div class="card">
@@ -110,6 +119,23 @@ label { font-size: 13px; color: #444;}
 <h2>🎨 色ごとの人数を見る</h2>
 <label>練習</label><select id="colorPractice"></select>
 <div id="colorBody" class="meta" style="margin-top:8px"></div>
+</div>
+<div class="card">
+<h2>🏸 体育館の空き時間を登録</h2>
+<label>日付</label><input type="date" id="avDate">
+<label>体育館</label><select id="avPlace"><option>春日</option><option>カピオ</option><option>北条</option><option>豊里</option><option>洞峰</option><option>吉沼</option><option>桜</option></select>
+<label>開始</label><input type="time" id="avStart" value="06:00">
+<label>終了</label><input type="time" id="avEnd" value="08:00">
+<button class="primary" id="avAdd">この日を登録</button>
+<details style="margin-top:8px"><summary class="meta">期間で一括登録（例：12月は毎日6:00〜8:00）</summary>
+<label>開始日</label><input type="date" id="avFrom">
+<label>終了日</label><input type="date" id="avTo">
+<label>使えない日（除外日・カンマ区切り）</label><input type="text" id="avExclude" placeholder="2026-12-24,2026-12-31">
+<p class="meta">体育館と時間は上の欄の内容を使います。重複する日は自動でスキップされます。</p>
+<button class="sub" id="avBulk">一括登録</button>
+</details>
+<div class="err" id="avMsg"></div>
+<div id="avList" style="margin-top:8px"></div>
 </div>
 <div class="card">
 <h2>⏰ 練習の回答期限を変更</h2>
@@ -364,7 +390,8 @@ await refresh();
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
 document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
-['practices', 'today', 'officer'].forEach((t) => $('#tab-' + t).style.display = t === b.dataset.tab? 'block': 'none');
+['practices', 'avail', 'today', 'officer'].forEach((t) => $('#tab-' + t).style.display = t === b.dataset.tab? 'block': 'none');
+if (b.dataset.tab === 'avail') renderAvail();
 if (b.dataset.tab === 'today') loadToday();
 if (b.dataset.tab === 'officer') { loadAllocPractices(); loadOfficerExtras(); }
 });
@@ -937,6 +964,31 @@ async function loadOfficerExtras() {
       downloadTablePng(info, ['名前', '学年', '先発or後発orピン', '車だしor同乗'], imgRows, `出席者リスト_${pr2.date}.png`, true);
     };
   }
+  // 体育館の空き時間の登録
+  const avListBox = $('#avList');
+  if (avListBox) {
+    const renderAvList = async () => {
+      try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch {}
+      const list = availabilities.filter((a) => a.date >= todayO).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      avListBox.innerHTML = '<p class="meta"><b>登録済み（今日以降）</b></p>' + (list.length ? list.map((a) => `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>');
+      avListBox.querySelectorAll('[data-avdel]').forEach((b) => b.onclick = async () => {
+        if (!confirm('この空き時間を削除しますか？')) return;
+        try { await api('/availabilities/' + b.dataset.avdel + '/delete', { method: 'POST', body: '{}' }); renderAvList(); } catch (e) { alert(e.message); }
+      });
+    };
+    renderAvList();
+    $('#avAdd').onclick = async () => {
+      const body = { date: $('#avDate').value, place: $('#avPlace').value, start: $('#avStart').value, end: $('#avEnd').value };
+      if (!body.date) { $('#avMsg').textContent = '日付を選んでください'; return; }
+      try { await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = '登録しました'; renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
+    };
+    $('#avBulk').onclick = async () => {
+      const exclude = $('#avExclude').value.split(',').map((x) => x.trim()).filter(Boolean);
+      const body = { bulk: true, from: $('#avFrom').value, to: $('#avTo').value, place: $('#avPlace').value, start: $('#avStart').value, end: $('#avEnd').value, exclude };
+      if (!body.from || !body.to) { $('#avMsg').textContent = '開始日と終了日を選んでください'; return; }
+      try { const j = await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = `${j.added}件を登録しました`; renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
+    };
+  }
   // 期限変更
   const sel = $('#dlPractice');
   sel.innerHTML = practices.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
@@ -1042,10 +1094,26 @@ async function renderFinalConfirm() {
 }
 setInterval(() => { renderFinalConfirm(); }, 60000);
 
+// --- 体育館の空き時間（全員が見られる） ---
+let availabilities = [];
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+const fmtDay = (ds) => { const d = new Date(ds + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${DOW[d.getDay()]}）`; };
+async function renderAvail() {
+  const box = $('#availBody'); if (!box) return;
+  try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch (e) { box.innerHTML = '<p class="meta">読み込めませんでした</p>'; return; }
+  const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const list = availabilities.filter((a) => a.date >= todayS).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  if (!list.length) { box.innerHTML = '<p class="meta">登録されている空き時間はありません。</p>'; return; }
+  const byDate = {};
+  list.forEach((a) => { (byDate[a.date] = byDate[a.date] || []).push(a); });
+  box.innerHTML = Object.keys(byDate).sort().map((ds) => `<p class="meta" style="margin:8px 0 2px"><b>${fmtDay(ds)}</b></p>` +
+    byDate[ds].map((a) => `<p class="meta" style="margin:2px 0 2px 12px">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join('')).join('');
+}
+
 // --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
   const tab = document.querySelector('#tab-officer');
-  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
+  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', '空き', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
   const cards = Array.from(tab.querySelectorAll('.card'));
   cards.sort((a, b) => {
     const ia = order.findIndex((k) => (a.querySelector('h2') || {}).textContent?.includes(k));
