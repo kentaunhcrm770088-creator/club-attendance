@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-43</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-44</p>
 </div>
 </section>
 
@@ -99,7 +99,7 @@ label { font-size: 13px; color: #444;}
 <button class="sub" id="weekNotify" style="margin-top:10px">来週分を作り終えたら通知する</button>
 <div class="err" id="weekMsg"></div>
 <details style="margin-top:10px"><summary class="meta">体育館カレンダーから自動登録</summary>
-<p class="meta">月・水・木は18:00〜22:00、土は9:00〜13:00の枠が取れている体育館を候補にします。候補を確認・変更してから登録できます。</p>
+<p class="meta">来週分（次の月曜〜日曜）のうち、月・水・木は18:00〜22:00、土は9:00〜13:00の枠が取れている体育館を候補にします。候補を確認・変更してから登録できます。</p>
 <button class="sub" id="autoLoad">候補を読み込む</button>
 <div id="autoList" style="margin-top:8px"></div>
 <button class="primary" id="autoRegister" style="display:none;margin-top:8px">選択した練習を登録</button>
@@ -694,10 +694,17 @@ if (autoLoadBtn) autoLoadBtn.onclick = async () => {
   let avs = [];
   try { const j = await api('/availabilities'); avs = j.availabilities || []; } catch (e) { msg.textContent = e.message; return; }
   const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  // 対象は来週分だけ（次の月曜〜日曜）
+  const tD = new Date(todayS + 'T00:00:00');
+  const off = ((8 - tD.getDay()) % 7) || 7;
+  const monD = new Date(tD); monD.setDate(monD.getDate() + off);
+  const sunD = new Date(monD); sunD.setDate(sunD.getDate() + 6);
+  const fmtD = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const weekStart = fmtD(monD); const weekEnd = fmtD(sunD);
   const seen = new Set();
   const cands = [];
   for (const a of avs) {
-    if (a.date < todayS) continue;
+    if (a.date < weekStart || a.date > weekEnd) continue;
     const dow = new Date(a.date + 'T00:00:00').getDay();
     let start = null, end = null, type = null;
     if (dow === 1 || dow === 3 || dow === 4) { if (a.start <= '18:00' && a.end >= '22:00') { start = '18:00'; end = '22:00'; type = dow === 4 ? '試合練' : '通常練'; } }
@@ -710,7 +717,7 @@ if (autoLoadBtn) autoLoadBtn.onclick = async () => {
     cands.push({ date: a.date, place: a.place, start, end, type });
   }
   cands.sort((x, y) => (x.date + x.place).localeCompare(y.date + y.place));
-  if (!cands.length) { listBox.innerHTML = '<p class="meta">候補がありません（対象の枠がないか、登録済みです）。</p>'; regBtn.style.display = 'none'; return; }
+  if (!cands.length) { listBox.innerHTML = '<p class="meta">来週分の候補がありません（対象の枠がないか、登録済みです）。</p>'; regBtn.style.display = 'none'; return; }
   listBox.innerHTML = cands.map((c, i) => `<div style="border:1px solid #ddd;border-radius:8px;padding:6px 8px;margin:6px 0">
     <label><input type="checkbox" class="chk auto-use" data-i="${i}" checked> <b>${fmtDay(c.date)}</b></label>
     <div class="row"><div><label>場所</label><select class="auto-place" data-i="${i}">${GYMS7.map((g) => `<option ${g === c.place ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
