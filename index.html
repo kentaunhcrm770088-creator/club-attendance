@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-44</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-45</p>
 </div>
 </section>
 
@@ -1043,7 +1043,7 @@ async function loadOfficerExtras() {
     const renderAvList = async () => {
       try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch {}
       const list = availabilities.filter((a) => a.date >= todayO).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-      avListBox.innerHTML = '<p class="meta"><b>登録済み（今日以降）</b></p>' + (list.length ? list.map((a) => `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>');
+      avListBox.innerHTML = `<details><summary class="meta"><b>登録済み（今日以降）${list.length}件</b>（タップで開く）</summary><div style="max-height:40vh;overflow:auto;margin-top:4px">` + (list.length ? list.map((a) => `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>') + '</div></details>';
       avListBox.querySelectorAll('[data-avdel]').forEach((b) => b.onclick = async () => {
         if (!confirm('この日程を削除しますか？')) return;
         try { await api('/availabilities/' + b.dataset.avdel + '/delete', { method: 'POST', body: '{}' }); renderAvList(); } catch (e) { alert(e.message); }
