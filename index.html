@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-40</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-41</p>
 </div>
 </section>
 
@@ -55,7 +55,7 @@ label { font-size: 13px; color: #444;}
 <section id="appView" style="display:none">
 <div class="tabs">
 <button data-tab="practices" class="on">🏸 練習と回答</button>
-<button data-tab="avail">🗓 空き時間</button>
+<button data-tab="avail">🗓 体育館カレンダー</button>
 <button data-tab="today" id="todayTab">📋 今日の出席一覧</button>
 <button data-tab="officer" id="officerTab" style="display:none">⚙️ 幹部メニュー</button>
 </div>
@@ -65,7 +65,7 @@ label { font-size: 13px; color: #444;}
 
 <div id="tab-avail" style="display:none">
 <div class="card">
-<h2>🗓 体育館の空き時間</h2>
+<h2>🗓 体育館カレンダー</h2>
 <p class="meta">体育館が使える日時の一覧です（朝練など）。</p>
 <div id="availBody">読み込み中…</div>
 </div>
@@ -121,7 +121,7 @@ label { font-size: 13px; color: #444;}
 <div id="colorBody" class="meta" style="margin-top:8px"></div>
 </div>
 <div class="card">
-<h2>🏸 体育館の空き時間を登録</h2>
+<h2>🏸 体育館カレンダーに登録</h2>
 <label>日付</label><input type="date" id="avDate">
 <label>体育館</label><select id="avPlace"><option>春日</option><option>カピオ</option><option>北条</option><option>豊里</option><option>洞峰</option><option>吉沼</option><option>桜</option></select>
 <label>開始</label><input type="time" id="avStart" value="06:00">
@@ -971,7 +971,7 @@ async function loadOfficerExtras() {
       const list = availabilities.filter((a) => a.date >= todayO).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
       avListBox.innerHTML = '<p class="meta"><b>登録済み（今日以降）</b></p>' + (list.length ? list.map((a) => `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>');
       avListBox.querySelectorAll('[data-avdel]').forEach((b) => b.onclick = async () => {
-        if (!confirm('この空き時間を削除しますか？')) return;
+        if (!confirm('この日程を削除しますか？')) return;
         try { await api('/availabilities/' + b.dataset.avdel + '/delete', { method: 'POST', body: '{}' }); renderAvList(); } catch (e) { alert(e.message); }
       });
     };
@@ -1123,7 +1123,7 @@ async function renderAvail() {
   try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch (e) { box.innerHTML = '<p class="meta">読み込めませんでした</p>'; return; }
   const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
   const list = availabilities.filter((a) => a.date >= todayS).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  if (!list.length) { box.innerHTML = '<p class="meta">登録されている空き時間はありません。</p>'; return; }
+  if (!list.length) { box.innerHTML = '<p class="meta">登録されている日程はありません。</p>'; return; }
   const byDate = {};
   list.forEach((a) => { (byDate[a.date] = byDate[a.date] || []).push(a); });
   box.innerHTML = Object.keys(byDate).sort().map((ds) => `<p class="meta" style="margin:8px 0 2px"><b>${fmtDay(ds)}</b></p>` +
@@ -1133,7 +1133,7 @@ async function renderAvail() {
 // --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
   const tab = document.querySelector('#tab-officer');
-  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', '空き', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
+  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', 'カレンダー', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
   const cards = Array.from(tab.querySelectorAll('.card'));
   cards.sort((a, b) => {
     const ia = order.findIndex((k) => (a.querySelector('h2') || {}).textContent?.includes(k));
