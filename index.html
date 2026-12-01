@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-39</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-40</p>
 </div>
 </section>
 
@@ -127,12 +127,11 @@ label { font-size: 13px; color: #444;}
 <label>開始</label><input type="time" id="avStart" value="06:00">
 <label>終了</label><input type="time" id="avEnd" value="08:00">
 <button class="primary" id="avAdd">この日を登録</button>
-<details style="margin-top:8px"><summary class="meta">期間で一括登録（例：12月は毎日6:00〜8:00）</summary>
-<label>開始日</label><input type="date" id="avFrom">
-<label>終了日</label><input type="date" id="avTo">
-<label>使えない日（除外日・カンマ区切り）</label><input type="text" id="avExclude" placeholder="2026-12-24,2026-12-31">
-<p class="meta">体育館と時間は上の欄の内容を使います。重複する日は自動でスキップされます。</p>
-<button class="sub" id="avBulk">一括登録</button>
+<details style="margin-top:8px"><summary class="meta">他の日付にもコピー（その月分をまとめて選択）</summary>
+<label>コピー先の月</label><input type="month" id="avCopyMonth">
+<p class="meta">体育館と時間は上の欄の内容を使います。日付をタップして選んでください。選んだ日すべてに同じ内容が登録されます（登録済みの日は自動でスキップ）。</p>
+<div id="avDays"></div>
+<button class="sub" id="avCopy" style="margin-top:6px">選択した日にコピー</button>
 </details>
 <div class="err" id="avMsg"></div>
 <div id="avList" style="margin-top:8px"></div>
@@ -982,11 +981,32 @@ async function loadOfficerExtras() {
       if (!body.date) { $('#avMsg').textContent = '日付を選んでください'; return; }
       try { await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = '登録しました'; renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
     };
-    $('#avBulk').onclick = async () => {
-      const exclude = $('#avExclude').value.split(',').map((x) => x.trim()).filter(Boolean);
-      const body = { bulk: true, from: $('#avFrom').value, to: $('#avTo').value, place: $('#avPlace').value, start: $('#avStart').value, end: $('#avEnd').value, exclude };
-      if (!body.from || !body.to) { $('#avMsg').textContent = '開始日と終了日を選んでください'; return; }
-      try { const j = await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = `${j.added}件を登録しました`; renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
+    const avSel = new Set();
+    const renderAvDays = () => {
+      const grid = $('#avDays'); if (!grid) return;
+      const mv = $('#avCopyMonth').value; if (!mv) { grid.innerHTML = ''; return; }
+      const [yy, mm] = mv.split('-').map(Number);
+      const daysInMonth = new Date(yy, mm, 0).getDate();
+      const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+      let html = '';
+      for (let dn = 1; dn <= daysInMonth; dn++) {
+        const ds = `${yy}-${String(mm).padStart(2, '0')}-${String(dn).padStart(2, '0')}`;
+        const dow = DOW[new Date(ds + 'T00:00:00').getDay()];
+        const past = ds < todayS;
+        const on = avSel.has(ds);
+        html += `<button class="sub" data-avday="${ds}" ${past ? 'disabled' : ''} style="margin:2px;padding:4px 8px;${on ? 'background:#2e7d32;color:#fff' : ''}${past ? 'opacity:.4' : ''}">${dn}（${dow}）</button>`;
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('[data-avday]').forEach((b) => b.onclick = () => { const ds = b.dataset.avday; if (avSel.has(ds)) avSel.delete(ds); else avSel.add(ds); renderAvDays(); });
+    };
+    const cmEl = $('#avCopyMonth');
+    if (cmEl && !cmEl.value) cmEl.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
+    if (cmEl) cmEl.onchange = () => { avSel.clear(); renderAvDays(); };
+    renderAvDays();
+    $('#avCopy').onclick = async () => {
+      if (!avSel.size) { $('#avMsg').textContent = 'コピー先の日付を選んでください'; return; }
+      const body = { dates: [...avSel], place: $('#avPlace').value, start: $('#avStart').value, end: $('#avEnd').value };
+      try { const j = await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = `${j.added}件を登録しました`; avSel.clear(); renderAvDays(); renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
     };
   }
   // 期限変更

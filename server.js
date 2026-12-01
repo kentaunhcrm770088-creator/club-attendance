@@ -536,17 +536,11 @@ const server = http.createServer(async (req, res) => {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
       const b = await readBody(req);
       const exists = (d) => data.availabilities.some((a) => a.date === d && a.place === b.place && a.start === b.start && a.end === b.end);
-      if (b.bulk) {
-        if (!b.from || !b.to || !b.place || !b.start || !b.end) return sendJson(res, 400, { error: '入力が不足しています' });
-        const excl = new Set(Array.isArray(b.exclude) ? b.exclude : []);
+      if (Array.isArray(b.dates)) {
+        if (!b.place || !b.start || !b.end) return sendJson(res, 400, { error: '入力が不足しています' });
         let added = 0;
-        const cur = new Date(b.from + 'T00:00:00Z');
-        const last = new Date(b.to + 'T00:00:00Z');
-        let guard = 0;
-        while (cur <= last && guard++ < 62) {
-          const ds = cur.toISOString().slice(0, 10);
-          if (!excl.has(ds) && !exists(ds)) { data.availabilities.push({ id: newId(), date: ds, place: b.place, start: b.start, end: b.end }); added++; }
-          cur.setUTCDate(cur.getUTCDate() + 1);
+        for (const ds of b.dates.slice(0, 62)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(ds) && !exists(ds)) { data.availabilities.push({ id: newId(), date: ds, place: b.place, start: b.start, end: b.end }); added++; }
         }
         saveData(data);
         return sendJson(res, 200, { availabilities: data.availabilities, added });
