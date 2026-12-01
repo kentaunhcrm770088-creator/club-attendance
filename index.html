@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-48</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-01-49</p>
 </div>
 </section>
 
@@ -401,7 +401,7 @@ try { const j = await api('/me'); me = j.member; } catch {}
 $('#authView').style.display = 'none'; $('#appView').style.display = 'block';
 $('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
 const info = document.getElementById('myInfo');
-if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b> です（変更はなるべく少なくお願いします）`;
+if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）`;
 if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { $('#todayTab').style.display = 'none'; }
 await refresh();
 }
@@ -770,7 +770,7 @@ const CAR_GYMS = ['北条', '豊里', '吉沼', '洞峰'];
 const todayA = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
 const targets = practices.filter((p) => p.date >= todayA && CAR_GYMS.some((g) => (p.place || '').includes(g)));
 sel.innerHTML = targets.length ? targets.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('') : '<option value="">車割を作る練習がありません</option>';
-if (targets.length) loadAlloc(); else { allocDetail = null; $('#allocBody').innerHTML = '<p class="meta">車割は北条・豊里・吉沼・洞峰の練習がある時に作れます。</p>'; }
+if (targets.length) loadAlloc(); else { allocDetail = null; $('#allocBody').innerHTML = ''; }
 }
 $('#allocPractice').onchange = loadAlloc;
 let allocSelected = null;
@@ -994,7 +994,7 @@ async function loadOfficerExtras() {
   const chg = $('#chgBody');
   if (chg) {
     const sorted = [...members].sort((a, b) => ((b.changesThisMonth || 0) - (a.changesThisMonth || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja'));
-    chg.innerHTML = sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回`).join('<br>');
+    chg.innerHTML = sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回・${new Date().getFullYear()}年累計${m.changesThisYear || 0}回`).join('<br>');
   }
   // 色ごとの人数
   const csel = $('#colorPractice');

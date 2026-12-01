@@ -169,6 +169,13 @@ function changesThisMonth(memberId) {
   const mk = monthKeyJST(new Date().toISOString());
   return data.changeLog.filter((c) => c.memberId === memberId && c.kind === 'request' && monthKeyJST(c.at) === mk).length;
 }
+function yearKeyJST(iso) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date(iso));
+}
+function changesThisYear(memberId) {
+  const yk = yearKeyJST(new Date().toISOString());
+  return data.changeLog.filter((c) => c.memberId === memberId && c.kind === 'request' && yearKeyJST(c.at) === yk).length;
+}
 
 // --- Web Push（通知） ---
 const https = require('https');
@@ -307,7 +314,7 @@ const server = http.createServer(async (req, res) => {
     const me = authMember(req);
     if (!me) return sendJson(res, 401, { error: 'ログインが必要です' });
 
-    if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id) } });
+    if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id), changesThisYear: changesThisYear(me.id) } });
     if (p === '/api/settings' && req.method === 'GET') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが見られます' });
       return sendJson(res, 200, { settings: publicSettings(), presets: effectivePresets() });
@@ -386,7 +393,7 @@ const server = http.createServer(async (req, res) => {
       delete data.sessions[token]; saveData(data);
       return sendJson(res, 200, { ok: true });
     }
-    if (p === '/api/members') return sendJson(res, 200, { members: data.members.map((m) => me.role === 'officer' ? { ...publicMember(m), changesThisMonth: changesThisMonth(m.id), catalogFuel: m.catalogFuel ?? null, fuelType: m.fuelType === 'high' ? 'high' : 'regular' } : publicMember(m)) });
+    if (p === '/api/members') return sendJson(res, 200, { members: data.members.map((m) => me.role === 'officer' ? { ...publicMember(m), changesThisMonth: changesThisMonth(m.id), changesThisYear: changesThisYear(m.id), catalogFuel: m.catalogFuel ?? null, fuelType: m.fuelType === 'high' ? 'high' : 'regular' } : publicMember(m)) });
     if (p === '/api/members/fuel' && req.method === 'POST') {
       // カタログ燃費と燃料種別の入力は幹部だけが行う（部員から聞いて幹部が登録する）
       if (me.role !== 'officer') return sendJson(res, 403, { error: '燃費の変更は幹部だけができます' });
