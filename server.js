@@ -506,8 +506,6 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       data.allocations[b.practiceId] = b.assignments || {};
       saveData(data);
-      const pr = data.practices.find((x) => x.id === b.practiceId);
-      if (pr) notifyMembers(allMemberIdsExcept(me.id), { title: '車割が決まりました', body: `${pr.date} ${pr.place}の車割が決まりました` }).catch(() => {});
       return sendJson(res, 200, { ok: true });
     }
 
