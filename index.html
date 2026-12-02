@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-65</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-66</p>
 </div>
 </section>
 
@@ -335,10 +335,13 @@ window.showImageOverlay = (dataUrl, filename, err) => {
 };
 const depOrPin = (r) => r.transport === 'pin' ? 'ピン' : departureText(r);
 const carOrRide = (r) => r.transport === 'pin' ? '' : (r.transport === 'driver' || r.car) ? '車だし' : '同乗';
+const CAR_GYMS_ATT = ['北条', '豊里', '吉沼', '洞峰'];
+const attHasCar = (pr) => !!pr && CAR_GYMS_ATT.some((g) => (pr.place || '').includes(g));
+const attHeaders = (pr) => attHasCar(pr) ? ['名前', '学年', '先発or後発orピン', '車だしor同乗'] : ['名前', '学年'];
 const attendeeRows = (d) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && !sk.includes(r.memberId)))
-  .map((r) => [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]); };
+  .map((r) => { const row = [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]; return attHasCar(d.practice) ? row : row.slice(0, 2); }); };
 const attendeeRowsShinkan = (d) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && sk.includes(r.memberId)))
-  .map((r) => [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]); };
+  .map((r) => { const row = [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]; return attHasCar(d.practice) ? row : row.slice(0, 2); }); };
 const surnameOf = (n) => String(n || '').split(/[\s　]+/)[0];
 const surnameOfMember = (m) => m.surname || surnameOf(m.name);
 const givenOfMember = (m) => m.givenName || (String(m.name || '').split(/[\s　]+/)[1] || '');
@@ -378,7 +381,7 @@ window.exportPractice = (detailJson, practice) => {
   const pr = typeof practice === 'object' ? practice : null;
   const rows = attendeeRows(d);
   const info = pr ? `${pr.date}　${pr.place}　${pr.type}　${rows.length}人　${pr.start}〜${pr.end}` : String(practice);
-  let csv = `"${info}"\n名前,学年,先発or後発orピン,車だしor同乗\n` +
+  let csv = `"${info}"\n` + attHeaders(pr || d.practice).join(',') + `\n` +
     rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
   const skRows = attendeeRowsShinkan(d);
   if (skRows.length) csv += `\n"新歓派遣 ${skRows.length}人（元の練習には参加しません）"\n` + skRows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
@@ -592,8 +595,8 @@ box.querySelectorAll('[data-imgexport]').forEach((b) => b.onclick = async () => 
   const rows = attendeeRows(det);
   const skRows = attendeeRowsShinkan(det);
   const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
-  const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''], ...skRows] : rows;
-  downloadTablePng(info, ['名前', '学年', '先発or後発orピン', '車だしor同乗'], imgRows, `出席者リスト_${pr2.date}.png`, true);
+  const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
+  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
 });
 box.querySelectorAll('[data-allocimg]').forEach((b) => b.onclick = async () => {
   const det = await api('/practices/' + b.dataset.allocimg + '/detail');
@@ -952,10 +955,10 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       $('#sheetBody').innerHTML = (rows.length
-        ? '<table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+        ? '<table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
           rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
         : '<p class="meta">出席者はまだいません</p>') + (skRows.length
-        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b> ※元の練習には参加しません</p><table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b> ※元の練習には参加しません</p><table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
           skRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
         : '');
       const prS = practices.find((x) => x.id === ssel.value);
@@ -975,8 +978,8 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
-      const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''], ...skRows] : rows;
-      downloadTablePng(info, ['名前', '学年', '先発or後発orピン', '車だしor同乗'], imgRows, `出席者リスト_${pr2.date}.png`, true);
+      const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
     };
   }
   // 交通費計算
@@ -1108,10 +1111,10 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       let html = (rows.length
-        ? '<table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+        ? '<table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
           rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
         : '<p class="meta">出席者はいませんでした</p>') + (skRows.length
-        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p><table><tr><th>名前</th><th>学年</th><th>先発or後発orピン</th><th>車だしor同乗</th></tr>' +
+        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p><table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
           skRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
         : '');
       html += '<p class="meta" style="margin-top:10px">出席者の色ごと人数：' + colorCounts(d.responses) + '</p>';
@@ -1138,8 +1141,8 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
-      const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''], ...skRows] : rows;
-      downloadTablePng(info, ['名前', '学年', '先発or後発orピン', '車だしor同乗'], imgRows, `出席者リスト_${pr2.date}.png`, true);
+      const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
     };
   }
   // 体育館の空き時間の登録
