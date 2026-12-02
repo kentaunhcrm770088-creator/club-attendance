@@ -544,6 +544,20 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/availabilities' && req.method === 'POST') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部のみ' });
       const b = await readBody(req);
+      // イベント（大会など）：名前つきで1日〜連続日を登録する
+      if (b.kind === 'event') {
+        const title = String(b.title || '').trim().slice(0, 50);
+        if (!title) return sendJson(res, 400, { error: 'イベント名を入力してください' });
+        const dates = Array.isArray(b.dates) ? b.dates : (b.date ? [b.date] : []);
+        let added = 0;
+        for (const ds of dates.slice(0, 31)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(ds) && !data.availabilities.some((a) => a.kind === 'event' && a.date === ds && a.title === title)) {
+            data.availabilities.push({ id: newId(), date: ds, kind: 'event', title }); added++;
+          }
+        }
+        saveData(data);
+        return sendJson(res, 200, { availabilities: data.availabilities, added });
+      }
       const exists = (d) => data.availabilities.some((a) => a.date === d && a.place === b.place && a.start === b.start && a.end === b.end);
       if (Array.isArray(b.dates)) {
         if (!b.place || !b.start || !b.end) return sendJson(res, 400, { error: '入力が不足しています' });

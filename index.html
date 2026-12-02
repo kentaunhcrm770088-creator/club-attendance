@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-01-50</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-51</p>
 </div>
 </section>
 
@@ -150,6 +150,14 @@ label { font-size: 13px; color: #444;}
 <button class="sub" id="avCopy" style="margin-top:6px">選択した日にコピー</button>
 </details>
 <div class="err" id="avMsg"></div>
+<details style="margin-top:8px"><summary class="meta">🏆 イベントを登録（大会など）</summary>
+<label>イベント名</label><input id="evTitle" placeholder="例：関コメ">
+<label>開始日</label><input type="date" id="evDate">
+<label>連続日数</label><input type="number" id="evDays" min="1" max="14" value="1">
+<p class="meta">大会が2日連続などの場合は日数を指定してください。開始日から連続した日に同じイベントが登録されます。</p>
+<button class="primary" id="evAdd">イベントを登録</button>
+<div class="err" id="evMsg"></div>
+</details>
 <div id="avList" style="margin-top:8px"></div>
 </div>
 <div class="card">
@@ -724,6 +732,7 @@ if (autoLoadBtn) autoLoadBtn.onclick = async () => {
   const seen = new Set();
   const cands = [];
   for (const a of avs) {
+    if (a.kind === 'event') continue;
     if (a.date < weekStart || a.date > weekEnd) continue;
     const dow = new Date(a.date + 'T00:00:00').getDay();
     let start = null, end = null, type = null;
@@ -1069,8 +1078,8 @@ async function loadOfficerExtras() {
   if (avListBox) {
     const renderAvList = async () => {
       try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch {}
-      const list = availabilities.filter((a) => a.date >= todayO).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-      avListBox.innerHTML = `<details><summary class="meta"><b>登録済み（今日以降）${list.length}件</b>（タップで開く）</summary><div style="max-height:40vh;overflow:auto;margin-top:4px">` + (list.length ? list.map((a) => `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>') + '</div></details>';
+      const list = availabilities.filter((a) => a.date >= todayO).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
+      avListBox.innerHTML = `<details><summary class="meta"><b>登録済み（今日以降）${list.length}件</b>（タップで開く）</summary><div style="max-height:40vh;overflow:auto;margin-top:4px">` + (list.length ? list.map((a) => a.kind === 'event' ? `<p class="meta">${fmtDay(a.date)} 🏆 ${esc(a.title)} <button class="sub" data-avdel="${a.id}">削除</button></p>` : `<p class="meta">${fmtDay(a.date)} ${esc(a.place)} ${esc(a.start)}〜${esc(a.end)} <button class="sub" data-avdel="${a.id}">削除</button></p>`).join('') : '<p class="meta">まだありません</p>') + '</div></details>';
       avListBox.querySelectorAll('[data-avdel]').forEach((b) => b.onclick = async () => {
         if (!confirm('この日程を削除しますか？')) return;
         try { await api('/availabilities/' + b.dataset.avdel + '/delete', { method: 'POST', body: '{}' }); renderAvList(); } catch (e) { alert(e.message); }
@@ -1081,6 +1090,18 @@ async function loadOfficerExtras() {
       const body = { date: $('#avDate').value, place: $('#avPlace').value, start: $('#avStart').value, end: $('#avEnd').value };
       if (!body.date) { $('#avMsg').textContent = '日付を選んでください'; return; }
       try { await api('/availabilities', { method: 'POST', body: JSON.stringify(body) }); $('#avMsg').textContent = '登録しました'; renderAvList(); } catch (e) { $('#avMsg').textContent = e.message; }
+    };
+    const evBtn = $('#evAdd');
+    if (evBtn) evBtn.onclick = async () => {
+      const title = $('#evTitle').value.trim();
+      const start = $('#evDate').value;
+      const days = Math.min(14, Math.max(1, parseInt($('#evDays').value) || 1));
+      if (!title) { $('#evMsg').textContent = 'イベント名を入力してください'; return; }
+      if (!start) { $('#evMsg').textContent = '開始日を選んでください'; return; }
+      const dates = [];
+      const d0 = new Date(start + 'T00:00:00');
+      for (let i = 0; i < days; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); }
+      try { const r = await api('/availabilities', { method: 'POST', body: JSON.stringify({ kind: 'event', title, dates }) }); $('#evMsg').textContent = `登録しました（${r.added ?? dates.length}日分）`; renderAvList(); } catch (e) { $('#evMsg').textContent = e.message; }
     };
     const avSel = new Set();
     const renderAvDays = () => {
@@ -1231,12 +1252,12 @@ async function renderAvail() {
   const lbl = $('#avMonthLabel'); if (lbl) lbl.textContent = `${avMonth.split('-')[0]}年${Number(avMonth.split('-')[1])}月`;
   try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch (e) { box.innerHTML = '<p class="meta">読み込めませんでした</p>'; return; }
   const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
-  const list = availabilities.filter((a) => a.date.startsWith(avMonth)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const list = availabilities.filter((a) => a.date.startsWith(avMonth)).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
   if (!list.length) { box.innerHTML = '<p class="meta">この月の登録はありません。</p>'; return; }
   const byDate = {};
   list.forEach((a) => { (byDate[a.date] = byDate[a.date] || []).push(a); });
   box.innerHTML = Object.keys(byDate).sort().map((ds) => { const op = ds < todayS ? 'opacity:.55;' : ''; return `<p class="meta" style="margin:8px 0 2px;${op}"><b>${fmtDay(ds)}</b></p>` +
-    byDate[ds].map((a) => `<p class="meta" style="margin:2px 0 2px 12px;${op}">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join(''); }).join('');
+    byDate[ds].map((a) => a.kind === 'event' ? `<p style="margin:2px 0 2px 12px;${op}"><b>🏆 ${esc(a.title)}</b></p>` : `<p class="meta" style="margin:2px 0 2px 12px;${op}">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join(''); }).join('');
 }
 document.querySelectorAll('#avPrev, #avNext').forEach((b) => b.onclick = () => {
   if (!avMonth) avMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
