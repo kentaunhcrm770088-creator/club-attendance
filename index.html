@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-66</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-67</p>
 </div>
 </section>
 
@@ -187,7 +187,7 @@ label { font-size: 13px; color: #444;}
 <div class="card">
 <h2>⏰ 練習の回答期限を変更</h2>
 <label>回答期限のデフォルト</label>
-<div class="row"><select id="dlDefDow"><option value="0">日曜</option><option value="1">月曜</option><option value="2">火曜</option><option value="3">水曜</option><option value="4">木曜</option><option value="5">金曜</option><option value="6">土曜</option></select><input type="time" id="dlDefTime" value="21:00"><button class="sub" id="dlDefSave">保存</button></div>
+<div class="row"><select id="dlDefMode"><option value="weekday">曜日で指定</option><option value="days">日数で指定</option></select><select id="dlDefDow"><option value="0">日曜</option><option value="1">月曜</option><option value="2">火曜</option><option value="3">水曜</option><option value="4">木曜</option><option value="5">金曜</option><option value="6">土曜</option></select><span id="dlDefDaysWrap" style="display:none"><input type="number" id="dlDefDays" min="0" max="14" value="2" style="width:64px"> 日前</span><input type="time" id="dlDefTime" value="21:00"><button class="sub" id="dlDefSave">保存</button></div>
 <div class="err" id="dlDefMsg"></div>
 <label>練習</label><select id="dlPractice"></select>
 <label>新しい回答期限</label><input type="datetime-local" id="dlValue">
@@ -396,14 +396,27 @@ $('#authTitle').textContent = registerMode? '新規登録': 'ログイン';
 $('#authBtn').textContent = registerMode? '登録する': 'ログイン';
 $('#roleRow').style.display = registerMode? 'block': 'none';
 $('#authToggle').textContent = registerMode? 'ログインはこちら': '初めての方はこちら（新規登録）';};
-let deadlineRule = { weekday: 0, time: '21:00' };
+let deadlineRule = { mode: 'weekday', weekday: 0, days: 2, time: '21:00' };
 function computeDefaultDeadline(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
-  let back = (d.getDay() - deadlineRule.weekday + 7) % 7;
-  if (back === 0) back = 7;
-  d.setDate(d.getDate() - back);
+  if (deadlineRule.mode === 'days') {
+    d.setDate(d.getDate() - (deadlineRule.days || 0));
+  } else {
+    let back = (d.getDay() - (deadlineRule.weekday || 0) + 7) % 7;
+    if (back === 0) back = 7;
+    d.setDate(d.getDate() - back);
+  }
   const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${deadlineRule.time}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${deadlineRule.time || '21:00'}`;
+}
+function syncDlDefUI() {
+  const mode = deadlineRule.mode === 'days' ? 'days' : 'weekday';
+  const m = $('#dlDefMode'), dd = $('#dlDefDow'), dw = $('#dlDefDaysWrap'), dy = $('#dlDefDays'), dt = $('#dlDefTime');
+  if (m) m.value = mode;
+  if (dd) { dd.value = String(deadlineRule.weekday || 0); dd.style.display = mode === 'days' ? 'none' : ''; }
+  if (dw) dw.style.display = mode === 'days' ? '' : 'none';
+  if (dy) dy.value = deadlineRule.days ?? 2;
+  if (dt) dt.value = deadlineRule.time || '21:00';
 }
 const pDateEl = $('#pDate');
 if (pDateEl) pDateEl.onchange = () => {
@@ -987,7 +1000,7 @@ async function loadOfficerExtras() {
   if (tcMonth) {
     if (!tcMonth.value) tcMonth.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
     const st = await api('/settings');
-    if (st.settings.deadlineRule) { deadlineRule = st.settings.deadlineRule; const dd = $('#dlDefDow'), dt = $('#dlDefTime'); if (dd) dd.value = String(deadlineRule.weekday); if (dt) dt.value = deadlineRule.time; }
+    if (st.settings.deadlineRule) { deadlineRule = st.settings.deadlineRule; syncDlDefUI(); }
     const presets = st.presets || {};
     // 場所文字列にプリセット名が含まれる体育館は、その往復距離を初期値にする（幹部が保存した距離が優先）
     const presetFor = (pl) => { const k = Object.keys(presets).sort((a, b) => b.length - a.length).find((key) => pl.includes(key)); return k ? presets[k] : undefined; };
@@ -1261,9 +1274,14 @@ async function loadOfficerExtras() {
     });
   } catch { $('#crBody').textContent = '読み込めませんでした'; }
 }
+const dlDefModeEl = $('#dlDefMode');
+if (dlDefModeEl) dlDefModeEl.onchange = () => { deadlineRule.mode = dlDefModeEl.value; syncDlDefUI(); };
 const dlDefSaveBtn = $('#dlDefSave');
 if (dlDefSaveBtn) dlDefSaveBtn.onclick = async () => {
-  const rule = { weekday: parseInt($('#dlDefDow').value), time: $('#dlDefTime').value || '21:00' };
+  const time = $('#dlDefTime').value || '21:00';
+  const rule = $('#dlDefMode').value === 'days'
+    ? { mode: 'days', days: Math.min(14, Math.max(0, parseInt($('#dlDefDays').value) || 0)), time }
+    : { mode: 'weekday', weekday: parseInt($('#dlDefDow').value), time };
   try { await api('/settings', { method: 'POST', body: JSON.stringify({ deadlineRule: rule }) }); deadlineRule = rule; $('#dlDefMsg').textContent = '保存しました'; }
   catch (e) { $('#dlDefMsg').textContent = e.message; }
 };
