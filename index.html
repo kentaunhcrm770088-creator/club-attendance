@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-61</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-62</p>
 </div>
 </section>
 
@@ -1322,7 +1322,8 @@ function renderBirthdays() {
   const byMonth = {};
   list.forEach((m) => { const mo = parseInt(m.birthday.slice(5, 7)); (byMonth[mo] = byMonth[mo] || []).push(m); });
   const todayMd = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(5);
-  box.innerHTML = Object.keys(byMonth).sort((a, b) => a - b).map((mo) => `<p style="margin:10px 0 4px"><b>${mo}月</b></p>` + byMonth[mo].map((m) => `<p style="margin:2px 0 2px 12px">${parseInt(m.birthday.slice(5, 7))}/${parseInt(m.birthday.slice(8, 10))}　${esc(m.name)}${m.birthday.slice(5) === todayMd ? ' 🎉' : ''}</p>`).join('')).join('');
+  const curMo = parseInt(todayMd.slice(0, 2));
+  box.innerHTML = Object.keys(byMonth).sort((a, b) => ((a - curMo + 12) % 12) - ((b - curMo + 12) % 12)).map((mo) => `<p style="margin:10px 0 4px"><b>${mo}月</b></p>` + byMonth[mo].map((m) => `<p style="margin:2px 0 2px 12px">${parseInt(m.birthday.slice(5, 7))}/${parseInt(m.birthday.slice(8, 10))}　${esc(m.name)}${m.birthday.slice(5) === todayMd ? ' 🎉' : ''}</p>`).join('')).join('');
 }
 const avModeCalEl = document.getElementById('avModeCal');
 const avModeBirthEl = document.getElementById('avModeBirth');
