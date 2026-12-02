@@ -162,7 +162,7 @@ function effectiveGrade(m) {
   return Math.min(6, Math.max(1, base + (academicYear() - gy))) + '年';
 }
 const COLOR_LIST = ['🟡', '🟠', '🟦', '🟣', '🟥', '🩶', '🟢', '🤍', '💗', '🩵'];
-function publicMember(m) { return { id: m.id, name: m.name, surname: m.surname || null, givenName: m.givenName || null, role: m.role, grade: effectiveGrade(m), color: m.color || '' }; }
+function publicMember(m) { return { id: m.id, name: m.name, surname: m.surname || null, givenName: m.givenName || null, role: m.role, grade: effectiveGrade(m), color: m.color || '', surnameKana: m.surnameKana || '', givenNameKana: m.givenNameKana || '', gender: m.gender || '', birthday: m.birthday || '' }; }
 function monthKeyJST(iso) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit' }).format(new Date(iso));
 }
@@ -281,7 +281,7 @@ const server = http.createServer(async (req, res) => {
           setOfficerPassword(password);
         }
       }
-      const member = { id: newId(), name, surname: surname || null, givenName: givenName || null, role: isOfficer ? 'officer' : 'member', grade: grade || '', gradeBase: parseInt(grade) || null, gradeYear: academicYear(), color: COLOR_LIST.includes(b.color) ? b.color : '' };
+      const member = { id: newId(), name, surname: surname || null, givenName: givenName || null, role: isOfficer ? 'officer' : 'member', grade: grade || '', gradeBase: parseInt(grade) || null, gradeYear: academicYear(), color: COLOR_LIST.includes(b.color) ? b.color : '', surnameKana: String(b.surnameKana || '').trim().slice(0, 50), givenNameKana: String(b.givenNameKana || '').trim().slice(0, 50), gender: ['男性', '女性'].includes(b.gender) ? b.gender : '', birthday: /^\d{4}-\d{2}-\d{2}$/.test(b.birthday || '') ? b.birthday : '' };
       data.members.push(member);
       const token = crypto.randomBytes(24).toString('hex');
       data.sessions[token] = member.id;
@@ -316,10 +316,14 @@ const server = http.createServer(async (req, res) => {
     if (!me) return sendJson(res, 401, { error: 'ログインが必要です' });
 
     if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id), changesThisYear: changesThisYear(me.id) } });
-    // 自分のプロフィール編集（色）※全員が自分の分だけ変更できる
+    // 自分のプロフィール編集 ※全員が自分の分だけ変更できる
     if (p === '/api/profile' && req.method === 'POST') {
       const b = await readBody(req);
-      me.color = COLOR_LIST.includes(b.color) ? b.color : '';
+      if (b.color !== undefined) me.color = COLOR_LIST.includes(b.color) ? b.color : '';
+      if (b.surnameKana !== undefined) me.surnameKana = String(b.surnameKana || '').trim().slice(0, 50);
+      if (b.givenNameKana !== undefined) me.givenNameKana = String(b.givenNameKana || '').trim().slice(0, 50);
+      if (b.gender !== undefined) me.gender = ['男性', '女性'].includes(b.gender) ? b.gender : '';
+      if (b.birthday !== undefined) me.birthday = /^\d{4}-\d{2}-\d{2}$/.test(b.birthday || '') ? b.birthday : '';
       saveData(data);
       return sendJson(res, 200, { member: publicMember(me) });
     }

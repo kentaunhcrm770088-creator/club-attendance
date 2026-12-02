@@ -48,11 +48,15 @@ label { font-size: 13px; color: #444;}
 <select id="authGrade"><option>1年</option><option>2年</option><option>3年</option><option selected>4年</option><option>5年</option><option>6年</option><option>その他</option></select>
 <label>色</label>
 <select id="authColor"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
+<label>名字フリガナ</label><input id="authSurnameKana">
+<label>名前フリガナ</label><input id="authGivenKana">
+<label>性別</label><select id="authGender"><option value="">選択</option><option>男性</option><option>女性</option></select>
+<label>誕生日</label><input type="date" id="authBirthday">
 </div>
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-59</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-60</p>
 </div>
 </section>
 
@@ -71,6 +75,12 @@ label { font-size: 13px; color: #444;}
 <p class="meta" id="profileInfo"></p>
 <label>色</label>
 <select id="profColor"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
+<label>名字フリガナ</label><input id="profSurnameKana">
+<label>名前フリガナ</label><input id="profGivenKana">
+<label>性別</label><select id="profGender"><option value="">選択</option><option>男性</option><option>女性</option></select>
+<label>誕生日</label><input type="date" id="profBirthday">
+<button class="primary" id="profSave">保存する</button>
+<div class="err" id="profMsg"></div>
 </div>
 <div id="tab-practices"></div>
 
@@ -243,7 +253,9 @@ const transportText = (r) => r.status !== 'present' ? '' : (r.transport === 'dri
 const departureText = (r) => r.transport === 'pin' ? '' : r.departure === 'second' ? '後発' : '先発';
 const crSummary = (c) => { const d = c.desired || { status: c.desiredStatus, transport: 'passenger', departure: 'first' }; return d.status !== 'present' ? '欠席' : '出席・' + transportText(d) + (d.transport !== 'pin' ? '・' + departureText(d) : ''); };
 const gradeNum = (g) => { const m = String(g || '').match(/(\d+)/); return m ? parseInt(m[1]) : 0; };
-const sortByGradeDesc = (rs) => rs.slice().sort((a, b) => gradeNum(b.member.grade) - gradeNum(a.member.grade));
+const kanaKey = (m) => (((m && m.surnameKana) || '') + ((m && m.givenNameKana) || '')) || (m && m.name) || '';
+const byKana = (a, b) => kanaKey(a).localeCompare(kanaKey(b), 'ja');
+const sortByGradeDesc = (rs) => rs.slice().sort((a, b) => (gradeNum(b.member.grade) - gradeNum(a.member.grade)) || byKana(a.member, b.member));
 const colorCounts = (rs) => { const cnt = {}; rs.filter((r) => r.status === 'present' && r.color).forEach((r) => { cnt[r.color] = (cnt[r.color] || 0) + 1; });
   const keys = Object.keys(cnt); return keys.length ? keys.map((k) => `${k} ${cnt[k]}人`).join('　') : 'まだなし'; };
 window.downloadTablePng = (title, header, rows, filename, redTitle) => {
@@ -393,7 +405,7 @@ if (pTypeEl) pTypeEl.onchange = () => { const off = pTypeEl.value === 'オフ練
 $('#authBtn').onclick = async () => {
 $('#authErr').textContent = '';
 try {
-const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authPass').value ? 'officer' : 'member', grade: $('#authGrade').value, color: $('#authColor').value };
+const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authPass').value ? 'officer' : 'member', grade: $('#authGrade').value, color: $('#authColor').value, surnameKana: $('#authSurnameKana').value.trim(), givenNameKana: $('#authGivenKana').value.trim(), gender: $('#authGender').value, birthday: $('#authBirthday').value };
 const j = await api(registerMode? '/register': '/login', { method: 'POST', body: JSON.stringify(body)});
 token = j.token; localStorage.setItem('token', token); me = j.member; showApp();
 } catch (e) { $('#authErr').textContent = e.message;}
@@ -406,10 +418,22 @@ window.toggleProfile = () => {
   if (!open) {
     document.getElementById('profileInfo').textContent = `${me.name}（${me.grade || ''}・${me.role === 'officer' ? '幹部' : '部員'}）`;
     document.getElementById('profColor').value = me.color || '';
+    document.getElementById('profSurnameKana').value = me.surnameKana || '';
+    document.getElementById('profGivenKana').value = me.givenNameKana || '';
+    document.getElementById('profGender').value = me.gender || '';
+    document.getElementById('profBirthday').value = me.birthday || '';
+    document.getElementById('profMsg').textContent = '';
   }
 };
-const profColorEl = document.getElementById('profColor');
-if (profColorEl) profColorEl.onchange = async () => { try { const j = await api('/profile', { method: 'POST', body: JSON.stringify({ color: profColorEl.value }) }); me.color = j.member.color; refresh(); } catch (e) { alert(e.message); } };
+const profSaveEl = document.getElementById('profSave');
+if (profSaveEl) profSaveEl.onclick = async () => {
+  try {
+    const j = await api('/profile', { method: 'POST', body: JSON.stringify({ color: document.getElementById('profColor').value, surnameKana: document.getElementById('profSurnameKana').value.trim(), givenNameKana: document.getElementById('profGivenKana').value.trim(), gender: document.getElementById('profGender').value, birthday: document.getElementById('profBirthday').value }) });
+    me = j.member;
+    document.getElementById('profMsg').textContent = '保存しました';
+    refresh();
+  } catch (e) { alert(e.message); }
+};
 window.enablePush = async () => {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { alert('この端末・ブラウザではプッシュ通知が使えません。iPhoneの場合はホーム画面に追加したアプリから開いてください'); return; }
@@ -863,7 +887,7 @@ if (!allocDetail) return;
 const mById = {}; members.forEach((m) => { mById[m.id] = m; });
 const tierOf = (r) => { const m = mById[r.memberId]; if (m && m.role === 'officer') return 0; const g = parseInt(r.member && r.member.grade) || 0; if (g === 3) return 1; if (g === 2) return 2; if (g >= 4) return 3; if (g === 1) return 4; return 5; };
 const fuelOf = (r) => { const m = mById[r.memberId]; return m && m.catalogFuel ? m.catalogFuel : 0; };
-const byPriority = (a, b) => (tierOf(a) - tierOf(b)) || ((parseInt(a.member && a.member.grade) || 0) - (parseInt(b.member && b.member.grade) || 0)) || (fuelOf(b) - fuelOf(a)) || a.member.name.localeCompare(b.member.name, 'ja');
+const byPriority = (a, b) => (tierOf(a) - tierOf(b)) || ((parseInt(a.member && a.member.grade) || 0) - (parseInt(b.member && b.member.grade) || 0)) || (fuelOf(b) - fuelOf(a)) || byKana(a.member, b.member);
 const presentAll = allocDetail.responses.filter((r) => r.status === 'present');
 const chosenDrivers = new Set();
 ['first', 'second'].forEach((dep) => {
@@ -1041,7 +1065,7 @@ async function loadOfficerExtras() {
   if (chg) {
     const renderChg = (byYear) => {
       const key = byYear ? 'changesThisYear' : 'changesThisMonth';
-      const sorted = [...members].sort((a, b) => ((b[key] || 0) - (a[key] || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja'));
+      const sorted = [...members].sort((a, b) => ((b[key] || 0) - (a[key] || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b));
       chg.innerHTML = `<div class="row"><button class="${byYear ? 'sub' : 'primary'}" id="chgByMonth">今月順</button><button class="${byYear ? 'primary' : 'sub'}" id="chgByYear">${new Date().getFullYear()}年累計順</button></div>` +
         '<div style="margin-top:6px">' + sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回・${new Date().getFullYear()}年累計${m.changesThisYear || 0}回`).join('<br>') + '</div>';
       $('#chgByMonth').onclick = () => renderChg(false);
@@ -1175,7 +1199,7 @@ async function loadOfficerExtras() {
   sel.onchange = setDl; setDl();
   // 役割変更
   const roleQuery = ($('#roleSearch').value || '').trim();
-  $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery)).sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || a.name.localeCompare(b.name, 'ja')).map((m) => `
+  $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery) || kanaKey(m).includes(roleQuery)).sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b)).map((m) => `
     <p class="meta">${esc(m.name)}（${m.role === 'officer' ? '幹部' : '部員'}・${esc(m.grade || '')}）
     <select data-grade="${m.id}">${[1,2,3,4,5,6].map((g) => `<option value="${g}年" ${m.grade === g + '年' ? 'selected' : ''}>${g}年</option>`).join('')}<option value="その他" ${m.grade === 'その他' ? 'selected' : ''}>その他</option></select>
     <button class="sub" data-role="${m.id}" data-to="${m.role === 'officer' ? 'member' : 'officer'}">${m.role === 'officer' ? '部員にする' : '幹部にする'}</button>
