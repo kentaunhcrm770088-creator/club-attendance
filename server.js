@@ -539,6 +539,8 @@ const server = http.createServer(async (req, res) => {
       const i = data.responses.findIndex((x) => x.practiceId === r.practiceId && x.memberId === r.memberId);
       if (i >= 0) data.responses[i] = r;
       else data.responses.push(r);
+      // 色が未設定の人は、回答で選んだ色をプロフィールに覚える（次回から自動で入る）
+      if (r.color && COLOR_LIST.includes(r.color) && !me.color) me.color = r.color;
       saveData(data);
       return sendJson(res, 200, { response: r });
     }
@@ -625,6 +627,7 @@ const server = http.createServer(async (req, res) => {
       const cr = { id: newId(), practiceId: b.practiceId, memberId: me.id, desiredStatus: desired.status, desired, message: b.message || '', createdAt: new Date().toISOString(), status: 'pending' };
       data.changeRequests.push(cr);
       data.changeLog.push({ memberId: me.id, practiceId: b.practiceId, at: new Date().toISOString(), kind: 'request' });
+      if (desired.color && COLOR_LIST.includes(desired.color) && !me.color) me.color = desired.color;
       saveData(data);
       notifyMembers(officerIdsExcept(me.id), { title: '変更リクエストが届きました', body: `${me.name}さんから変更リクエストが届きました` }).catch(() => {});
       return sendJson(res, 200, { changeRequest: cr });
