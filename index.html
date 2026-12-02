@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-60</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-61</p>
 </div>
 </section>
 
@@ -87,12 +87,16 @@ label { font-size: 13px; color: #444;}
 <div id="tab-avail" style="display:none">
 <div class="card">
 <h2>🗓 カレンダー</h2>
+<div class="row" style="margin-bottom:8px"><button class="primary" id="avModeCal">カレンダー</button><button class="sub" id="avModeBirth">🎂 誕生日</button></div>
+<div id="availMain">
 <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
 <button class="sub" id="avPrev">◀ 前の月</button>
 <b id="avMonthLabel"></b>
 <button class="sub" id="avNext">次の月 ▶</button>
 </div>
 <div id="availBody">読み込み中…</div>
+</div>
+<div id="birthdayBody" style="display:none"></div>
 </div>
 </div>
 
@@ -461,7 +465,7 @@ await refresh();
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
 document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
 ['practices', 'avail', 'today', 'officer'].forEach((t) => $('#tab-' + t).style.display = t === b.dataset.tab? 'block': 'none');
-if (b.dataset.tab === 'avail') renderAvail();
+if (b.dataset.tab === 'avail') { if (availMode === 'birth') renderBirthdays(); else renderAvail(); }
 if (b.dataset.tab === 'today') loadToday();
 if (b.dataset.tab === 'officer') { loadAllocPractices(); loadOfficerExtras(); }
 });
@@ -1309,6 +1313,31 @@ let availabilities = [];
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const fmtDay = (ds) => { const d = new Date(ds + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${DOW[d.getDay()]}）`; };
 let avMonth = null;
+let availMode = 'cal';
+function renderBirthdays() {
+  const box = document.getElementById('birthdayBody');
+  if (!box) return;
+  const list = members.filter((m) => m.birthday).slice().sort((a, b) => a.birthday.slice(5).localeCompare(b.birthday.slice(5)) || byKana(a, b));
+  if (!list.length) { box.innerHTML = '<p class="meta">誕生日を登録している人がまだいません</p>'; return; }
+  const byMonth = {};
+  list.forEach((m) => { const mo = parseInt(m.birthday.slice(5, 7)); (byMonth[mo] = byMonth[mo] || []).push(m); });
+  const todayMd = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(5);
+  box.innerHTML = Object.keys(byMonth).sort((a, b) => a - b).map((mo) => `<p style="margin:10px 0 4px"><b>${mo}月</b></p>` + byMonth[mo].map((m) => `<p style="margin:2px 0 2px 12px">${parseInt(m.birthday.slice(5, 7))}/${parseInt(m.birthday.slice(8, 10))}　${esc(m.name)}${m.birthday.slice(5) === todayMd ? ' 🎉' : ''}</p>`).join('')).join('');
+}
+const avModeCalEl = document.getElementById('avModeCal');
+const avModeBirthEl = document.getElementById('avModeBirth');
+if (avModeCalEl && avModeBirthEl) {
+  const setMode = (mode) => {
+    availMode = mode;
+    document.getElementById('availMain').style.display = mode === 'cal' ? '' : 'none';
+    document.getElementById('birthdayBody').style.display = mode === 'birth' ? '' : 'none';
+    avModeCalEl.className = mode === 'cal' ? 'primary' : 'sub';
+    avModeBirthEl.className = mode === 'birth' ? 'primary' : 'sub';
+    if (mode === 'birth') renderBirthdays(); else renderAvail();
+  };
+  avModeCalEl.onclick = () => setMode('cal');
+  avModeBirthEl.onclick = () => setMode('birth');
+}
 function shiftMonth(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
