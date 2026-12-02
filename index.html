@@ -49,7 +49,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-57</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-58</p>
 </div>
 </section>
 
@@ -63,6 +63,12 @@ label { font-size: 13px; color: #444;}
 </div>
 
 <p class="meta" id="myInfo" style="padding:0 4px"></p>
+<div class="card" id="profileCard" style="display:none">
+<h2>👤 プロフィール</h2>
+<p class="meta" id="profileInfo"></p>
+<label>色</label>
+<select id="profColor"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
+</div>
 <div id="tab-practices"></div>
 
 <div id="tab-avail" style="display:none">
@@ -390,6 +396,17 @@ token = j.token; localStorage.setItem('token', token); me = j.member; showApp();
 } catch (e) { $('#authErr').textContent = e.message;}
 };
 async function logout() { try { await api('/logout', { method: 'POST'});} catch {} token = ''; localStorage.removeItem('token'); location.reload();}
+window.toggleProfile = () => {
+  const card = document.getElementById('profileCard');
+  const open = card.style.display !== 'none';
+  card.style.display = open ? 'none' : 'block';
+  if (!open) {
+    document.getElementById('profileInfo').textContent = `${me.name}（${me.grade || ''}・${me.role === 'officer' ? '幹部' : '部員'}）`;
+    document.getElementById('profColor').value = me.color || '';
+  }
+};
+const profColorEl = document.getElementById('profColor');
+if (profColorEl) profColorEl.onchange = async () => { try { const j = await api('/profile', { method: 'POST', body: JSON.stringify({ color: profColorEl.value }) }); me.color = j.member.color; refresh(); } catch (e) { alert(e.message); } };
 window.enablePush = async () => {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { alert('この端末・ブラウザではプッシュ通知が使えません。iPhoneの場合はホーム画面に追加したアプリから開いてください'); return; }
@@ -408,12 +425,9 @@ window.enablePush = async () => {
 async function showApp() {
 try { const j = await api('/me'); me = j.member; } catch {}
 $('#authView').style.display = 'none'; $('#appView').style.display = 'block';
-$('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
+$('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="toggleProfile()">プロフィール</button> <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
 const info = document.getElementById('myInfo');
-if (info) { info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）<br>あなたの色：<select id="myColor"><option value="">選択</option>${COLORS.map((c) => `<option ${me.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
-const mc = document.getElementById('myColor');
-if (mc) mc.onchange = async () => { try { const j = await api('/profile', { method: 'POST', body: JSON.stringify({ color: mc.value }) }); me.color = j.member.color; refresh(); } catch (e) { alert(e.message); } };
-}
+if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）`;
 if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { $('#todayTab').style.display = 'none'; }
 await refresh();
 }
