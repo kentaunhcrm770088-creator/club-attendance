@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-53</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-54</p>
 </div>
 </section>
 
@@ -143,18 +143,17 @@ label { font-size: 13px; color: #444;}
 <label>開始</label><input type="time" id="avStart" value="06:00">
 <label>終了</label><input type="time" id="avEnd" value="08:00">
 <button class="primary" id="avAdd">この日を登録</button>
-<details style="margin-top:8px"><summary class="meta">他の日付にもコピー（その月分をまとめて選択）</summary>
+<details style="margin-top:8px"><summary class="meta">他の日付にもコピー</summary>
 <label>コピー先の月</label><input type="month" id="avCopyMonth">
 <p class="meta">体育館と時間は上の欄の内容を使います。日付をタップして選んでください。選んだ日すべてに同じ内容が登録されます（登録済みの日は自動でスキップ）。</p>
 <div id="avDays"></div>
 <button class="sub" id="avCopy" style="margin-top:6px">選択した日にコピー</button>
 </details>
 <div class="err" id="avMsg"></div>
-<details style="margin-top:8px"><summary class="meta">🏆 イベントを登録（大会など）</summary>
+<details style="margin-top:8px"><summary class="meta">🏆 イベントを登録</summary>
 <label>イベント名</label><input id="evTitle" placeholder="例：関コメ">
 <label>開始日</label><input type="date" id="evDate">
 <label>連続日数</label><input type="number" id="evDays" min="1" max="14" value="1">
-<p class="meta">大会が2日連続などの場合は日数を指定してください。開始日から連続した日に同じイベントが登録されます。</p>
 <button class="primary" id="evAdd">イベントを登録</button>
 <div class="err" id="evMsg"></div>
 </details>
@@ -1160,7 +1159,7 @@ async function loadOfficerExtras() {
     <br>カタログ燃費：<input type="number" data-fuel="${m.id}" min="0" step="0.1" value="${m.catalogFuel ?? ''}" style="width:76px"> km/L
     燃料：<select data-fueltype="${m.id}"><option value="regular" ${m.fuelType !== 'high' ? 'selected' : ''}>レギュラー</option><option value="high" ${m.fuelType === 'high' ? 'selected' : ''}>ハイオク</option></select>
     <button class="sub" data-fuelsave="${m.id}">燃費を保存</button>
-    <br><button class="sub" data-memdel="${m.id}" data-memname="${esc(m.name)}" style="color:#d32f2f">この部員を削除（退部など）</button></p>`).join('');
+    <br><button class="sub" data-memdel="${m.id}" data-memname="${esc(m.name)}" style="color:#d32f2f">この部員を削除</button></p>`).join('');
   const rs = $('#roleSearch');
   if (rs && !rs.dataset.wired) { rs.dataset.wired = '1'; rs.oninput = () => loadOfficerExtras(); }
   document.querySelectorAll('[data-grade]').forEach((s) => s.onchange = async () => {
