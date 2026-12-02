@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-64</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-65</p>
 </div>
 </section>
 
@@ -186,6 +186,9 @@ label { font-size: 13px; color: #444;}
 </div>
 <div class="card">
 <h2>⏰ 練習の回答期限を変更</h2>
+<label>回答期限のデフォルト</label>
+<div class="row"><select id="dlDefDow"><option value="0">日曜</option><option value="1">月曜</option><option value="2">火曜</option><option value="3">水曜</option><option value="4">木曜</option><option value="5">金曜</option><option value="6">土曜</option></select><input type="time" id="dlDefTime" value="21:00"><button class="sub" id="dlDefSave">保存</button></div>
+<div class="err" id="dlDefMsg"></div>
 <label>練習</label><select id="dlPractice"></select>
 <label>新しい回答期限</label><input type="datetime-local" id="dlValue">
 <button class="primary" id="dlSave">期限を保存</button>
@@ -390,6 +393,15 @@ $('#authTitle').textContent = registerMode? '新規登録': 'ログイン';
 $('#authBtn').textContent = registerMode? '登録する': 'ログイン';
 $('#roleRow').style.display = registerMode? 'block': 'none';
 $('#authToggle').textContent = registerMode? 'ログインはこちら': '初めての方はこちら（新規登録）';};
+let deadlineRule = { weekday: 0, time: '21:00' };
+function computeDefaultDeadline(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  let back = (d.getDay() - deadlineRule.weekday + 7) % 7;
+  if (back === 0) back = 7;
+  d.setDate(d.getDate() - back);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${deadlineRule.time}`;
+}
 const pDateEl = $('#pDate');
 if (pDateEl) pDateEl.onchange = () => {
   if (!pDateEl.value) return;
@@ -398,11 +410,7 @@ if (pDateEl) pDateEl.onchange = () => {
   else { $('#pStart').value = '18:00'; $('#pEnd').value = '22:00'; }
   if (dow === 1 || dow === 3 || dow === 6) $('#pType').value = '通常練';
   else if (dow === 4) $('#pType').value = '試合練';
-  // 回答期限のデフォルトは、練習日の直前の日曜21時（日曜の練習は1週間前の日曜）。後から手で変えられる
-  const dl = new Date(pDateEl.value + 'T00:00:00');
-  dl.setDate(dl.getDate() - (dow === 0 ? 7 : dow));
-  const pad = (n) => String(n).padStart(2, '0');
-  if ($('#pType').value !== 'オフ練') $('#pDeadline').value = `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
+  if ($('#pType').value !== 'オフ練') $('#pDeadline').value = computeDefaultDeadline(pDateEl.value);
 };
 const pTypeEl = $('#pType');
 if (pTypeEl) pTypeEl.onchange = () => { const off = pTypeEl.value === 'オフ練'; const dlEl = $('#pDeadline'); if (dlEl) { dlEl.disabled = off; if (off) dlEl.value = ''; } };
@@ -759,13 +767,7 @@ refresh(); alert('登録しました');
 
 // --- 幹部：カレンダーから練習を自動登録 ---
 const GYMS7 = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
-function defaultDeadline(dateStr) {
-  const dow = new Date(dateStr + 'T00:00:00').getDay();
-  const dl = new Date(dateStr + 'T00:00:00');
-  dl.setDate(dl.getDate() - (dow === 0 ? 7 : dow));
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${dl.getFullYear()}-${pad(dl.getMonth() + 1)}-${pad(dl.getDate())}T21:00`;
-}
+function defaultDeadline(dateStr) { return computeDefaultDeadline(dateStr); }
 const autoLoadBtn = $('#autoLoad');
 if (autoLoadBtn) autoLoadBtn.onclick = async () => {
   const listBox = $('#autoList'); const regBtn = $('#autoRegister'); const msg = $('#autoMsg');
@@ -982,6 +984,7 @@ async function loadOfficerExtras() {
   if (tcMonth) {
     if (!tcMonth.value) tcMonth.value = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
     const st = await api('/settings');
+    if (st.settings.deadlineRule) { deadlineRule = st.settings.deadlineRule; const dd = $('#dlDefDow'), dt = $('#dlDefTime'); if (dd) dd.value = String(deadlineRule.weekday); if (dt) dt.value = deadlineRule.time; }
     const presets = st.presets || {};
     // 場所文字列にプリセット名が含まれる体育館は、その往復距離を初期値にする（幹部が保存した距離が優先）
     const presetFor = (pl) => { const k = Object.keys(presets).sort((a, b) => b.length - a.length).find((key) => pl.includes(key)); return k ? presets[k] : undefined; };
@@ -1255,6 +1258,12 @@ async function loadOfficerExtras() {
     });
   } catch { $('#crBody').textContent = '読み込めませんでした'; }
 }
+const dlDefSaveBtn = $('#dlDefSave');
+if (dlDefSaveBtn) dlDefSaveBtn.onclick = async () => {
+  const rule = { weekday: parseInt($('#dlDefDow').value), time: $('#dlDefTime').value || '21:00' };
+  try { await api('/settings', { method: 'POST', body: JSON.stringify({ deadlineRule: rule }) }); deadlineRule = rule; $('#dlDefMsg').textContent = '保存しました'; }
+  catch (e) { $('#dlDefMsg').textContent = e.message; }
+};
 $('#dlSave').onclick = async () => {
   try { await api('/practices/' + $('#dlPractice').value + '/update', { method: 'POST', body: JSON.stringify({ deadline: $('#dlValue').value }) });
     $('#dlMsg').textContent = '保存しました'; refresh();
