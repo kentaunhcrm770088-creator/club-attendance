@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-51</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-52</p>
 </div>
 </section>
 
@@ -65,7 +65,7 @@ label { font-size: 13px; color: #444;}
 
 <div id="tab-avail" style="display:none">
 <div class="card">
-<h2>🗓 体育館カレンダー</h2>
+<h2>🗓 カレンダー</h2>
 <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">
 <button class="sub" id="avPrev">◀ 前の月</button>
 <b id="avMonthLabel"></b>
@@ -137,7 +137,7 @@ label { font-size: 13px; color: #444;}
 <div id="colorBody" class="meta" style="margin-top:8px"></div>
 </div>
 <div class="card">
-<h2>🏸 体育館カレンダーに登録</h2>
+<h2>🏸 カレンダーに登録</h2>
 <label>日付</label><input type="date" id="avDate">
 <label>体育館</label><select id="avPlace"><option>春日</option><option>カピオ</option><option>北条</option><option>豊里</option><option>洞峰</option><option>吉沼</option><option>桜</option></select>
 <label>開始</label><input type="time" id="avStart" value="06:00">
@@ -706,7 +706,7 @@ refresh(); alert('登録しました');
 } catch (e) { $('#pErr').textContent = e.message;}
 };
 
-// --- 幹部：体育館カレンダーから練習を自動登録 ---
+// --- 幹部：カレンダーから練習を自動登録 ---
 const GYMS7 = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
 function defaultDeadline(dateStr) {
   const dow = new Date(dateStr + 'T00:00:00').getDay();
@@ -837,6 +837,21 @@ return out;
 }
 $('#allocAuto').onclick = () => {
 if (!allocDetail) return;
+// 車出しする人は優先順位で自動選択する：幹部→3年（幹部代）→2年→上の学年（4年から・燃費の良い順）→1年→その他。台数は基本4人乗り（運転手込み）でまかなえる分だけ選ぶ
+const mById = {}; members.forEach((m) => { mById[m.id] = m; });
+const tierOf = (r) => { const m = mById[r.memberId]; if (m && m.role === 'officer') return 0; const g = parseInt(r.member && r.member.grade) || 0; if (g === 3) return 1; if (g === 2) return 2; if (g >= 4) return 3; if (g === 1) return 4; return 5; };
+const fuelOf = (r) => { const m = mById[r.memberId]; return m && m.catalogFuel ? m.catalogFuel : 0; };
+const byPriority = (a, b) => (tierOf(a) - tierOf(b)) || ((parseInt(a.member && a.member.grade) || 0) - (parseInt(b.member && b.member.grade) || 0)) || (fuelOf(b) - fuelOf(a)) || a.member.name.localeCompare(b.member.name, 'ja');
+const presentAll = allocDetail.responses.filter((r) => r.status === 'present');
+const chosenDrivers = new Set();
+['first', 'second'].forEach((dep) => {
+  const group = presentAll.filter((r) => r.transport !== 'pin' && (r.departure || 'first') === dep);
+  const vols = group.filter((r) => r.car).sort(byPriority);
+  const need = Math.ceil(group.length / 4);
+  vols.slice(0, Math.max(0, need)).forEach((v) => chosenDrivers.add(v.memberId));
+});
+allocSelected = chosenDrivers;
+renderAlloc();
 const present = allocDetail.responses.filter((r) => r.status === 'present');
 const drivers = present.filter((r) => r.car && allocSelected.has(r.memberId));
 const passengers = allocPool();
