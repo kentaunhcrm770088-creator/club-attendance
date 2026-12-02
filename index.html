@@ -47,7 +47,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-52</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-53</p>
 </div>
 </section>
 
@@ -1159,7 +1159,8 @@ async function loadOfficerExtras() {
     <button class="sub" data-role="${m.id}" data-to="${m.role === 'officer' ? 'member' : 'officer'}">${m.role === 'officer' ? '部員にする' : '幹部にする'}</button>
     <br>カタログ燃費：<input type="number" data-fuel="${m.id}" min="0" step="0.1" value="${m.catalogFuel ?? ''}" style="width:76px"> km/L
     燃料：<select data-fueltype="${m.id}"><option value="regular" ${m.fuelType !== 'high' ? 'selected' : ''}>レギュラー</option><option value="high" ${m.fuelType === 'high' ? 'selected' : ''}>ハイオク</option></select>
-    <button class="sub" data-fuelsave="${m.id}">燃費を保存</button></p>`).join('');
+    <button class="sub" data-fuelsave="${m.id}">燃費を保存</button>
+    <br><button class="sub" data-memdel="${m.id}" data-memname="${esc(m.name)}" style="color:#d32f2f">この部員を削除（退部など）</button></p>`).join('');
   const rs = $('#roleSearch');
   if (rs && !rs.dataset.wired) { rs.dataset.wired = '1'; rs.oninput = () => loadOfficerExtras(); }
   document.querySelectorAll('[data-grade]').forEach((s) => s.onchange = async () => {
@@ -1179,6 +1180,12 @@ async function loadOfficerExtras() {
     const tsel = document.querySelector(`[data-fueltype="${b.dataset.fuelsave}"]`);
     try { await api('/members/fuel', { method: 'POST', body: JSON.stringify({ memberId: b.dataset.fuelsave, catalogFuel: inp && inp.value !== '' ? parseFloat(inp.value) : '', fuelType: tsel ? tsel.value : 'regular' }) });
       const m = await api('/members'); members = m.members; loadOfficerExtras();
+    } catch (e) { alert(e.message); }
+  });
+  document.querySelectorAll('[data-memdel]').forEach((b) => b.onclick = async () => {
+    if (!confirm(`${b.dataset.memname}さんを削除しますか？\n回答・変更履歴などのデータも一緒に消えます。元に戻せません。`)) return;
+    try { await api('/members/' + b.dataset.memdel + '/delete', { method: 'POST' });
+      const m = await api('/members'); members = m.members; loadOfficerExtras(); refresh();
     } catch (e) { alert(e.message); }
   });
   // 変更リクエスト

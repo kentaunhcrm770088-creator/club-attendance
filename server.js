@@ -442,6 +442,31 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { member: publicMember(target) });
     }
 
+    // 部員の削除（退部など）：回答・変更履歴・車割・新歓派遣・セッションも一緒に消す
+    const memDelMatch = p.match(/^\/api\/members\/([^/]+)\/delete$/);
+    if (memDelMatch && req.method === 'POST') {
+      if (me.role !== 'officer') return sendJson(res, 403, { error: '部員の削除は幹部だけができます' });
+      const targetId = memDelMatch[1];
+      const target = data.members.find((m) => m.id === targetId);
+      if (!target) return sendJson(res, 404, { error: '部員が見つかりません' });
+      if (target.id === me.id) return sendJson(res, 400, { error: '自分自身は削除できません' });
+      data.members = data.members.filter((m) => m.id !== targetId);
+      data.responses = data.responses.filter((r) => r.memberId !== targetId);
+      data.changeRequests = data.changeRequests.filter((r) => r.memberId !== targetId);
+      data.changeLog = data.changeLog.filter((l) => l.memberId !== targetId);
+      for (const pid of Object.keys(data.allocations || {})) {
+        const al = data.allocations[pid];
+        delete al[targetId];
+        for (const d of Object.keys(al)) al[d] = (al[d] || []).filter((id) => id !== targetId);
+      }
+      for (const pr of data.practices) {
+        if (Array.isArray(pr.shinkan)) pr.shinkan = pr.shinkan.filter((id) => id !== targetId);
+      }
+      for (const t of Object.keys(data.sessions || {})) if (data.sessions[t] === targetId) delete data.sessions[t];
+      saveData(data);
+      return sendJson(res, 200, { ok: true });
+    }
+
     // --- 練習 ---
     if (p === '/api/practices' && req.method === 'GET') {
       return sendJson(res, 200, { practices: data.practices.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) });
