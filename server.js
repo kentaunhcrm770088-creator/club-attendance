@@ -675,7 +675,6 @@ const server = http.createServer(async (req, res) => {
         colors: Array.isArray(g.colors) ? g.colors : [],
       })) : null;
       saveData(data);
-      if (practice.split) notifyMembers(allMemberIdsExcept(me.id), { title: '2部練の振り分けが決まりました', body: `${practice.date} ${practice.place}は2部練になりました` }).catch(() => {});
       return sendJson(res, 200, { practice });
     }
 
