@@ -43,11 +43,13 @@ label { font-size: 13px; color: #444;}
 <div id="roleRow" style="display:none">
 <label>学年</label>
 <select id="authGrade"><option>1年</option><option>2年</option><option>3年</option><option selected>4年</option><option>5年</option><option>6年</option><option>その他</option></select>
+<label>色</label>
+<select id="authColor"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
 </div>
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-54</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-55</p>
 </div>
 </section>
 
@@ -382,7 +384,7 @@ if (pTypeEl) pTypeEl.onchange = () => { const off = pTypeEl.value === 'オフ練
 $('#authBtn').onclick = async () => {
 $('#authErr').textContent = '';
 try {
-const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authPass').value ? 'officer' : 'member', grade: $('#authGrade').value};
+const body = { surname: $('#authSurname').value.trim(), givenName: $('#authGiven').value.trim(), password: $('#authPass').value, role: $('#authPass').value ? 'officer' : 'member', grade: $('#authGrade').value, color: $('#authColor').value };
 const j = await api(registerMode? '/register': '/login', { method: 'POST', body: JSON.stringify(body)});
 token = j.token; localStorage.setItem('token', token); me = j.member; showApp();
 } catch (e) { $('#authErr').textContent = e.message;}
@@ -408,7 +410,10 @@ try { const j = await api('/me'); me = j.member; } catch {}
 $('#authView').style.display = 'none'; $('#appView').style.display = 'block';
 $('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
 const info = document.getElementById('myInfo');
-if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）`;
+if (info) { info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）<br>あなたの色：<select id="myColor"><option value="">選択</option>${COLORS.map((c) => `<option ${me.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
+const mc = document.getElementById('myColor');
+if (mc) mc.onchange = async () => { try { const j = await api('/profile', { method: 'POST', body: JSON.stringify({ color: mc.value }) }); me.color = j.member.color; refresh(); } catch (e) { alert(e.message); } };
+}
 if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { $('#todayTab').style.display = 'none'; }
 await refresh();
 }
@@ -507,6 +512,7 @@ ${!isOff && d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.m
 box.appendChild(card);
 if (mine && !locked) { const setN = (k, v) => { const el = document.getElementById(k + '-' + pr.id); if (el) el.value = v; }; setN('st', mine.status); setN('le', mine.lateEarly); setN('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setN('dep', mine.departure || 'first'); setN('col', mine.color || ''); }
 if (mine && locked && !myPendingCR) { const setCr = (k, v) => { const el = $('#cr-' + k + '-' + pr.id); if (el) el.value = v; }; setCr('st', mine.status); setCr('le', mine.lateEarly); setCr('tp', mine.transport || (mine.car ? 'driver' : 'passenger')); setCr('dep', mine.departure || 'first'); setCr('col', mine.color || ''); }
+if (me.color) { ['col', 'cr-col'].forEach((k) => { const el = document.getElementById(k + '-' + pr.id); if (el && !el.value) el.value = me.color; }); }
 if (!autoOpened && !mine && !locked && !isOff) { const b = card.querySelector('[data-prbody]'); if (b) { b.style.display = ''; const a = card.querySelector('[data-arrow]'); if (a) a.textContent = '▲'; } autoOpened = true; }
 }
 box.querySelectorAll('[data-prhead]').forEach((h) => h.onclick = () => {

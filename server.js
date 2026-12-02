@@ -161,7 +161,8 @@ function effectiveGrade(m) {
   const gy = m.gradeYear != null ? m.gradeYear : academicYear();
   return Math.min(6, Math.max(1, base + (academicYear() - gy))) + '年';
 }
-function publicMember(m) { return { id: m.id, name: m.name, surname: m.surname || null, givenName: m.givenName || null, role: m.role, grade: effectiveGrade(m) }; }
+const COLOR_LIST = ['🟡', '🟠', '🟦', '🟣', '🟥', '🩶', '🟢', '🤍', '💗', '🩵'];
+function publicMember(m) { return { id: m.id, name: m.name, surname: m.surname || null, givenName: m.givenName || null, role: m.role, grade: effectiveGrade(m), color: m.color || '' }; }
 function monthKeyJST(iso) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit' }).format(new Date(iso));
 }
@@ -280,7 +281,7 @@ const server = http.createServer(async (req, res) => {
           setOfficerPassword(password);
         }
       }
-      const member = { id: newId(), name, surname: surname || null, givenName: givenName || null, role: isOfficer ? 'officer' : 'member', grade: grade || '', gradeBase: parseInt(grade) || null, gradeYear: academicYear() };
+      const member = { id: newId(), name, surname: surname || null, givenName: givenName || null, role: isOfficer ? 'officer' : 'member', grade: grade || '', gradeBase: parseInt(grade) || null, gradeYear: academicYear(), color: COLOR_LIST.includes(b.color) ? b.color : '' };
       data.members.push(member);
       const token = crypto.randomBytes(24).toString('hex');
       data.sessions[token] = member.id;
@@ -315,6 +316,13 @@ const server = http.createServer(async (req, res) => {
     if (!me) return sendJson(res, 401, { error: 'ログインが必要です' });
 
     if (p === '/api/me') return sendJson(res, 200, { member: { ...publicMember(me), changesThisMonth: changesThisMonth(me.id), changesThisYear: changesThisYear(me.id) } });
+    // 自分のプロフィール編集（色）※全員が自分の分だけ変更できる
+    if (p === '/api/profile' && req.method === 'POST') {
+      const b = await readBody(req);
+      me.color = COLOR_LIST.includes(b.color) ? b.color : '';
+      saveData(data);
+      return sendJson(res, 200, { member: publicMember(me) });
+    }
     if (p === '/api/settings' && req.method === 'GET') {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが見られます' });
       return sendJson(res, 200, { settings: publicSettings(), presets: effectivePresets() });
