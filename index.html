@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-62</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-63</p>
 </div>
 </section>
 
@@ -463,6 +463,7 @@ if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { 
 await refresh();
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+const pcEl = document.getElementById('profileCard'); if (pcEl) pcEl.style.display = 'none';
 document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
 ['practices', 'avail', 'today', 'officer'].forEach((t) => $('#tab-' + t).style.display = t === b.dataset.tab? 'block': 'none');
 if (b.dataset.tab === 'avail') { if (availMode === 'birth') renderBirthdays(); else renderAvail(); }
