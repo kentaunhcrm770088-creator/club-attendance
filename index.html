@@ -28,6 +28,9 @@ th, td { border-bottom: 1px solid #e3e3e3; padding: 6px 4px; text-align: left;}
 .err { color: #c0392b; font-size: 13px; min-height: 18px;}
 label { font-size: 13px; color: #444;}
 .chk { width: auto;}
+.seatWrap { position: relative;}
+.seatBg { position: absolute; left: 9px; top: calc(50% - 2px); transform: translateY(-50%); color: #9aa5a0; font-size: 14px; pointer-events: none;}
+.seatIn { text-align: right;}
 </style>
 </head>
 <body>
@@ -49,7 +52,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-58</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-02-59</p>
 </div>
 </section>
 
@@ -488,7 +491,7 @@ ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSumma
 <div><label>${isCarGym ? '遅刻（ピンの人だけ）' : '遅刻'}</label><select id="cr-le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
 </div>
 ${isCarGym ? `<div class="row">
-<div><label>車</label><select id="cr-tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="cr-seats-${pr.id}" min="0" placeholder="車の乗車人数" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></div>
+<div><label>車</label><select id="cr-tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><span class="seatWrap"><span class="seatBg">乗車人数</span><input type="number" id="cr-seats-${pr.id}" class="seatIn" min="0" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></span></div>
 <div><label>出発（ピン以外）</label><select id="cr-dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
 </div>` : ''}
 <label>色分け</label><select id="cr-col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
@@ -501,7 +504,7 @@ ${isCarGym ? `<div class="row">
 <div><label>${isCarGym ? '遅刻（ピンの人だけ）' : '遅刻'}</label><select id="le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
 </div>
 ${isCarGym ? `<div class="row">
-<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><input type="number" id="seats-${pr.id}" min="0" placeholder="車の乗車人数" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></div>
+<div><label>車</label><select id="tp-${pr.id}"><option value="passenger">同乗</option><option value="driver">車出し</option><option value="pin">ピン（自分で行く）</option></select><span class="seatWrap"><span class="seatBg">乗車人数</span><input type="number" id="seats-${pr.id}" class="seatIn" min="0" value="${mine && mine.car && mine.seats ? mine.seats : 4}"></span></div>
 <div><label>出発（ピン以外）</label><select id="dep-${pr.id}"><option value="first">先発（17:30発）</option><option value="second">後発（18:30発）</option></select><span class="meta">※後発に間に合わない遅刻はピン扱いになります</span></div>
 </div>` : ''}
 <label>色分け</label><select id="col-${pr.id}"><option value="">選択</option><option>🟡</option><option>🟠</option><option>🟦</option><option>🟣</option><option>🟥</option><option>🩶</option><option>🟢</option><option>🤍</option><option>💗</option><option>🩵</option></select>
