@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-02-67</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-03-68</p>
 </div>
 </section>
 
@@ -882,7 +882,7 @@ let needs = '';
   if (!riders && !selD.length) return;
   const shortage = riders - cap;
   const need = shortage > 0 ? Math.ceil(shortage / 3) : 0;
-  needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／選んだ車に乗れる同乗者 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
+  needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／乗車可能人数 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
 });
 $('#allocBody').innerHTML = drivers.length? '<p class="meta">出す車を選んでください（選ばれなかった車出し希望者は同乗者になります）</p>' + needs + drivers.map((d) => `
 <p class="meta"><label><input type="checkbox" class="chk driver-use" data-driver="${d.memberId}" ${allocSelected.has(d.memberId) ? 'checked' : ''}> <b>🚗 ${esc(d.member.name)}号車（${departureText(d)}・定員${d.seats}人）</b></label></p>
