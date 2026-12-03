@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-03-68</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-03-70</p>
 </div>
 </section>
 
@@ -205,7 +205,6 @@ label { font-size: 13px; color: #444;}
 <label>ハイオク価格（円/L）</label><input type="number" id="tcGasHigh" min="0" step="0.1" placeholder="例：181">
 <button class="sub" id="tcFetchGas">価格を自動取得（茨城県の平均価格）</button>
 <p class="meta" id="tcGasNote"></p>
-<div id="tcGyms"></div>
 <details style="margin-top:6px"><summary class="meta">距離一覧（往復km）</summary>
 <div id="tcPresets" style="margin-top:6px"></div>
 <p class="meta">距離の初期値を変えたい時は、ここを直して「距離と価格を保存」を押してください。</p>
@@ -265,11 +264,15 @@ const byKana = (a, b) => kanaKey(a).localeCompare(kanaKey(b), 'ja');
 const sortByGradeDesc = (rs) => rs.slice().sort((a, b) => (gradeNum(b.member.grade) - gradeNum(a.member.grade)) || byKana(a.member, b.member));
 const colorCounts = (rs) => { const cnt = {}; rs.filter((r) => r.status === 'present' && r.color).forEach((r) => { cnt[r.color] = (cnt[r.color] || 0) + 1; });
   const keys = Object.keys(cnt); return keys.length ? keys.map((k) => `${k} ${cnt[k]}人`).join('　') : 'まだなし'; };
-window.downloadTablePng = (title, header, rows, filename, redTitle) => {
+window.downloadTablePng = (title, header, rows, filename, redTitle, hlFlags) => {
   const scale = 2, pad = 16, rowH = 34, titleH = 44, font = '16px sans-serif';
   const meas = document.createElement('canvas').getContext('2d'); meas.font = font;
   const all = [header, ...rows];
-  const colW = header.map((_, i) => Math.max(...all.map((r) => meas.measureText(String(r[i] ?? '')).width), meas.measureText(title).width / header.length) + pad * 2);
+  const colW = header.map((_, i) => Math.max(...all.map((r) => meas.measureText(String(r[i] ?? '')).width)) + pad * 2);
+  meas.font = 'bold 18px sans-serif';
+  const titleW = meas.measureText(title).width + pad * 2;
+  const deficit = titleW - colW.reduce((a, b) => a + b, 0);
+  if (deficit > 0) colW[colW.length - 1] += deficit;
   const width = colW.reduce((a, b) => a + b, 0);
   const height = titleH + rowH * all.length + pad;
   const cv = document.createElement('canvas'); cv.width = width * scale; cv.height = height * scale;
@@ -288,6 +291,7 @@ window.downloadTablePng = (title, header, rows, filename, redTitle) => {
     ctx.strokeStyle = '#cccccc'; ctx.strokeRect(0, y, width, rowH);
     let x = 0;
     r.forEach((cell, ci) => {
+      if (hlFlags && ri > 0 && hlFlags[ri - 1] && ci === r.length - 1) { ctx.fillStyle = '#ffff00'; ctx.fillRect(x, y, colW[ci], rowH); }
       ctx.strokeRect(x, y, colW[ci], rowH);
       ctx.fillStyle = '#222222'; ctx.font = ri === 0 ? 'bold 16px sans-serif' : font;
       ctx.fillText(String(cell ?? ''), x + pad, y + 23);
@@ -334,14 +338,19 @@ window.showImageOverlay = (dataUrl, filename, err) => {
   ov.style.display = 'block';
 };
 const depOrPin = (r) => r.transport === 'pin' ? 'ピン' : departureText(r);
-const carOrRide = (r) => r.transport === 'pin' ? '' : (r.transport === 'driver' || r.car) ? '車だし' : '同乗';
+const carOrRide = (r) => r.transport === 'pin' ? '' : (r.transport === 'driver' || r.car) ? '車出し' : '同乗';
 const CAR_GYMS_ATT = ['北条', '豊里', '吉沼', '洞峰'];
 const attHasCar = (pr) => !!pr && CAR_GYMS_ATT.some((g) => (pr.place || '').includes(g));
-const attHeaders = (pr) => attHasCar(pr) ? ['名前', '学年', '先発or後発orピン', '車だしor同乗'] : ['名前', '学年'];
-const attendeeRows = (d) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && !sk.includes(r.memberId)))
-  .map((r) => { const row = [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]; return attHasCar(d.practice) ? row : row.slice(0, 2); }); };
-const attendeeRowsShinkan = (d) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && sk.includes(r.memberId)))
-  .map((r) => { const row = [r.member.name, r.member.grade || '', depOrPin(r), carOrRide(r)]; return attHasCar(d.practice) ? row : row.slice(0, 2); }); };
+const attHeaders = (pr) => attHasCar(pr) ? ['名前', '学年', '先発or後発orピン', '車出しor同乗'] : ['名前', '学年'];
+const attAlloc = (d) => { const a = (d && d.allocation) || {}; return Object.keys(a).length ? a : null; };
+const attIsDriver = (alloc, id) => !!alloc && Object.prototype.hasOwnProperty.call(alloc, id);
+const attSorted = (d, shinkan) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && (shinkan ? sk.includes(r.memberId) : !sk.includes(r.memberId)))); };
+const attRowOf = (d, r) => { const alloc = attAlloc(d); const car = alloc ? (r.transport === 'pin' ? '' : attIsDriver(alloc, r.memberId) ? '車出し' : '同乗') : carOrRide(r); const row = [r.member.name, r.member.grade || '', depOrPin(r), car]; return attHasCar(d.practice) ? row : row.slice(0, 2); };
+const attendeeRows = (d) => attSorted(d, false).map((r) => attRowOf(d, r));
+const attendeeRowsShinkan = (d) => attSorted(d, true).map((r) => attRowOf(d, r));
+const attDriverFlags = (d) => { const alloc = attAlloc(d); return (alloc && attHasCar(d.practice)) ? attSorted(d, false).map((r) => attIsDriver(alloc, r.memberId)) : []; };
+const attDriverFlagsSk = (d) => { const alloc = attAlloc(d); return (alloc && attHasCar(d.practice)) ? attSorted(d, true).map((r) => attIsDriver(alloc, r.memberId)) : []; };
+const attTableHtml = (d, rows, flags) => '<table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' + rows.map((r, ri) => '<tr>' + r.map((c, ci) => `<td${flags && flags[ri] && ci === r.length - 1 ? ' style="background:#ffff00"' : ''}>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table>';
 const surnameOf = (n) => String(n || '').split(/[\s　]+/)[0];
 const surnameOfMember = (m) => m.surname || surnameOf(m.name);
 const givenOfMember = (m) => m.givenName || (String(m.name || '').split(/[\s　]+/)[1] || '');
@@ -357,6 +366,10 @@ window.downloadAllocPng = (info, cars, filename) => {
   const cols = Math.max(...grid.map((r) => r.length));
   const meas = document.createElement('canvas').getContext('2d'); meas.font = font;
   const colW = Array.from({ length: cols }, (_, i) => Math.max(...grid.map((r) => meas.measureText(r[i] || '').width), 60) + pad * 2);
+  meas.font = 'bold 18px sans-serif';
+  const infoW = meas.measureText(info).width + pad * 2;
+  const deficitA = infoW - colW.reduce((a, b) => a + b, 0);
+  if (deficitA > 0) colW[cols - 1] += deficitA;
   const width = colW.reduce((a, b) => a + b, 0);
   const height = titleH + rowH * grid.length + pad;
   const cv = document.createElement('canvas'); cv.width = width * scale; cv.height = height * scale;
@@ -609,7 +622,8 @@ box.querySelectorAll('[data-imgexport]').forEach((b) => b.onclick = async () => 
   const skRows = attendeeRowsShinkan(det);
   const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
   const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
-  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
+  const imgFlags = skRows.length ? [...attDriverFlags(det), false, ...attDriverFlagsSk(det)] : attDriverFlags(det);
+  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
 });
 box.querySelectorAll('[data-allocimg]').forEach((b) => b.onclick = async () => {
   const det = await api('/practices/' + b.dataset.allocimg + '/detail');
@@ -649,7 +663,7 @@ const drivers = Object.keys(alloc);
 if (!drivers.length) return '';
 const name = (id) => (members.find((m) => m.id === id) || {}).name || '?';
 return '<p class="meta"><b>車割</b></p>' + drivers.map((drv) =>
-`<p class="meta">🚗 ${esc(name(drv))}号車：${(alloc[drv] || []).map((id) => esc(name(id))).join('、') || '同乗者なし'}</p>`).join('');
+`<p class="meta">🚗 ${esc(name(drv))}：${(alloc[drv] || []).map((id) => esc(name(id))).join('、') || '同乗者なし'}</p>`).join('');
 }
 
 // --- 2部練・新歓練（幹部） ---
@@ -658,17 +672,36 @@ function splitGroupsFor(pr, d) {
   const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present'));
   return (pr.split || []).map((g) => ({ ...g, people: present.filter((r) => g.colors.includes(r.color || '')) }));
 }
+function splitAwayIds(pr, responses) {
+  const sp = (pr && pr.split) || [];
+  if (!sp.length || !sp[0] || !sp[0].place) return [];
+  const awayColors = new Set();
+  sp.forEach((g) => { if (g.place && g.place !== pr.place) (g.colors || []).forEach((c) => awayColors.add(c)); });
+  if (!awayColors.size) return [];
+  return (responses || []).filter((r) => r.status === 'present' && awayColors.has(r.color || '')).map((r) => r.memberId);
+}
 function renderSplitTools(pr, d, elId) {
   const el = document.getElementById(elId || 'split-' + pr.id); if (!el) return;
   const sp = pr.split;
+  const isPlace = !!(sp && sp[0] && sp[0].place);
   const firstColors = sp && sp[0] ? sp[0].colors : [];
+  const PLACES = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
+  const placeOpts = PLACES.filter((p) => p !== pr.place);
+  const curPlace = isPlace ? sp[0].place : (placeOpts.includes('春日') ? '春日' : placeOpts[0]);
   let h = '<h4>2部練</h4>';
+  h += `<p class="meta">分け方 <select id="sp-mode"><option value="time" ${!isPlace ? 'selected' : ''}>時間で分ける</option><option value="place" ${isPlace ? 'selected' : ''}>場所で分ける</option></select></p>`;
+  h += `<div id="sp-time-ui" ${isPlace ? 'style="display:none"' : ''}>`;
   h += `<p class="meta">前半の色を選んでください（選ばなかった色は自動で後半になります）</p>`;
-  h += COLORS.map((c) => `<label style="margin-right:6px"><input type="checkbox" class="chk sp-col" value="${c}" ${firstColors.includes(c) ? 'checked' : ''}> ${c}</label>`).join('');
-  h += `<div class="row"><div><label>前半 開始</label><input type="time" id="sp-s1" value="${sp && sp[0] ? sp[0].start : '18:00'}"></div>
-  <div><label>前半 終了</label><input type="time" id="sp-e1" value="${sp && sp[0] ? sp[0].end : '20:00'}"></div>
-  <div><label>後半 開始</label><input type="time" id="sp-s2" value="${sp && sp[1] ? sp[1].start : '20:00'}"></div>
-  <div><label>後半 終了</label><input type="time" id="sp-e2" value="${sp && sp[1] ? sp[1].end : '22:00'}"></div></div>`;
+  h += COLORS.map((c) => `<label style="margin-right:6px"><input type="checkbox" class="chk sp-col" value="${c}" ${!isPlace && firstColors.includes(c) ? 'checked' : ''}> ${c}</label>`).join('');
+  h += `<div class="row"><div><label>前半 開始</label><input type="time" id="sp-s1" value="${sp && sp[0] && !isPlace ? sp[0].start : '18:00'}"></div>
+  <div><label>前半 終了</label><input type="time" id="sp-e1" value="${sp && sp[0] && !isPlace ? sp[0].end : '20:00'}"></div>
+  <div><label>後半 開始</label><input type="time" id="sp-s2" value="${sp && sp[1] && !isPlace ? sp[1].start : '20:00'}"></div>
+  <div><label>後半 終了</label><input type="time" id="sp-e2" value="${sp && sp[1] && !isPlace ? sp[1].end : '22:00'}"></div></div>`;
+  h += `</div>`;
+  h += `<div id="sp-place-ui" ${!isPlace ? 'style="display:none"' : ''}>`;
+  h += `<p class="meta"><select id="sp-place">${placeOpts.map((p) => `<option value="${p}" ${p === curPlace ? 'selected' : ''}>${p}</option>`).join('')}</select> で練習する色を選んでください（選ばなかった色は${esc(pr.place)}になります）</p>`;
+  h += COLORS.map((c) => `<label style="margin-right:6px"><input type="checkbox" class="chk sp-col-p" value="${c}" ${isPlace && firstColors.includes(c) ? 'checked' : ''}> ${c}</label>`).join('');
+  h += `</div>`;
   h += `<button class="sub" id="sp-save">2部練の表を作る</button> `;
   if (sp) h += `<button class="sub" id="sp-clear">2部練をやめる</button> <button class="sub" id="sp-export">2部練の表を出力</button>`;
   if (sp) {
@@ -679,12 +712,28 @@ function renderSplitTools(pr, d, elId) {
     });
   }
   el.innerHTML = h;
+  const modeSel = el.querySelector('#sp-mode');
+  modeSel.onchange = () => {
+    const place = modeSel.value === 'place';
+    el.querySelector('#sp-time-ui').style.display = place ? 'none' : '';
+    el.querySelector('#sp-place-ui').style.display = place ? '' : 'none';
+  };
   el.querySelector('#sp-save').onclick = async () => {
-    const cols = Array.from(el.querySelectorAll('.sp-col')).filter((c) => c.checked).map((c) => c.value);
-    const groups = [
-      { label: '前半', start: el.querySelector('#sp-s1').value, end: el.querySelector('#sp-e1').value, colors: cols },
-      { label: '後半', start: el.querySelector('#sp-s2').value, end: el.querySelector('#sp-e2').value, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
-    ];
+    let groups;
+    if (modeSel.value === 'place') {
+      const place = el.querySelector('#sp-place').value;
+      const cols = Array.from(el.querySelectorAll('.sp-col-p')).filter((c) => c.checked).map((c) => c.value);
+      groups = [
+        { label: place, place, start: pr.start, end: pr.end, colors: cols },
+        { label: pr.place, place: pr.place, start: pr.start, end: pr.end, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
+      ];
+    } else {
+      const cols = Array.from(el.querySelectorAll('.sp-col')).filter((c) => c.checked).map((c) => c.value);
+      groups = [
+        { label: '前半', start: el.querySelector('#sp-s1').value, end: el.querySelector('#sp-e1').value, colors: cols },
+        { label: '後半', start: el.querySelector('#sp-s2').value, end: el.querySelector('#sp-e2').value, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
+      ];
+    }
     await api('/practices/' + pr.id + '/split', { method: 'POST', body: JSON.stringify({ groups }) });
     refresh(); loadOfficerExtras();
   };
@@ -692,8 +741,8 @@ function renderSplitTools(pr, d, elId) {
   if (clr) clr.onclick = async () => { await api('/practices/' + pr.id + '/split', { method: 'POST', body: JSON.stringify({ groups: [] }) }); refresh(); loadOfficerExtras(); };
   const exp = el.querySelector('#sp-export');
   if (exp) exp.onclick = () => {
-    let csv = '時間帯,名前,学年,色分け\n';
-    splitGroupsFor(pr, d).forEach((g) => g.people.forEach((r) => { csv += `"${g.label} ${g.start}〜${g.end}","${r.member.name}","${r.member.grade || ''}","${r.color || ''}"\n`; }));
+    let csv = isPlace ? '場所,名前,学年,色分け\n' : '時間帯,名前,学年,色分け\n';
+    splitGroupsFor(pr, d).forEach((g) => g.people.forEach((r) => { csv += `"${isPlace ? g.label : g.label + ' ' + g.start + '〜' + g.end}","${r.member.name}","${r.member.grade || ''}","${r.color || ''}"\n`; }));
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `2部練_${pr.date}.csv`; a.click();
   };
@@ -857,10 +906,12 @@ const id = $('#allocPractice').value; if (!id) return;
 allocDetail = await api('/practices/' + id + '/detail');
 const skIds = (allocDetail.practice && allocDetail.practice.shinkan) || [];
 if (skIds.length) allocDetail.responses = allocDetail.responses.filter((r) => !skIds.includes(r.memberId));
+const awayIds = splitAwayIds(allocDetail.practice, allocDetail.responses);
+if (awayIds.length) allocDetail.responses = allocDetail.responses.filter((r) => !awayIds.includes(r.memberId));
 const present = allocDetail.responses.filter((r) => r.status === 'present');
 const drivers = present.filter((r) => r.car);
 const usedDrivers = Object.keys(allocDetail.allocation || {});
-allocSelected = new Set(usedDrivers.length ? usedDrivers : drivers.map((d) => d.memberId));
+allocSelected = new Set((usedDrivers.length ? usedDrivers : drivers.map((d) => d.memberId)).filter((x) => !awayIds.includes(x)));
 $('#allocBody').innerHTML = '';
 renderAlloc();
 }
@@ -885,7 +936,7 @@ let needs = '';
   needs += `<p class="meta"><b>${dep === 'first' ? '先発' : '後発'}：同乗する人 ${riders}人／乗車可能人数 ${cap}人${need ? `／<span style="color:#d32f2f">あと${need}台必要</span>` : '／足りています'}</b></p>`;
 });
 $('#allocBody').innerHTML = drivers.length? '<p class="meta">出す車を選んでください（選ばれなかった車出し希望者は同乗者になります）</p>' + needs + drivers.map((d) => `
-<p class="meta"><label><input type="checkbox" class="chk driver-use" data-driver="${d.memberId}" ${allocSelected.has(d.memberId) ? 'checked' : ''}> <b>🚗 ${esc(d.member.name)}号車（${departureText(d)}・定員${d.seats}人）</b></label></p>
+<p class="meta"><label><input type="checkbox" class="chk driver-use" data-driver="${d.memberId}" ${allocSelected.has(d.memberId) ? 'checked' : ''}> <b>🚗 ${esc(d.member.name)}（${departureText(d)}・定員${d.seats}人）</b></label></p>
 ${allocSelected.has(d.memberId) ? passengers.map((p) => `<label><input type="checkbox" class="chk alloc-chk" data-driver="${d.memberId}" data-pass="${p.memberId}" ${(cur[d.memberId] || []).includes(p.memberId)? 'checked': ''}> ${esc(p.member.name)}（${departureText(p)}${p.car ? '・車出し希望' : ''}）</label><br>`).join('') : ''}
 `).join(''): '<p class="meta">車を出せる出席者がいません。</p>';
 document.querySelectorAll('.driver-use').forEach((c) => c.onchange = () => {
@@ -968,11 +1019,9 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       $('#sheetBody').innerHTML = (rows.length
-        ? '<table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
-          rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        ? '<p class="meta">出席 ' + rows.length + '人</p>' + attTableHtml(d, rows, attDriverFlags(d))
         : '<p class="meta">出席者はまだいません</p>') + (skRows.length
-        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b> ※元の練習には参加しません</p><table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
-          skRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b> ※元の練習には参加しません</p>' + attTableHtml(d, skRows, attDriverFlagsSk(d))
         : '');
       const prS = practices.find((x) => x.id === ssel.value);
       if (prS) { renderSplitTools(prS, d, 'split-sheet'); renderShinkanTools(prS, d, 'shinkan-sheet'); }
@@ -992,7 +1041,8 @@ async function loadOfficerExtras() {
       const skRows = attendeeRowsShinkan(d);
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
       const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
-      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
+      const imgFlags = skRows.length ? [...attDriverFlags(d), false, ...attDriverFlagsSk(d)] : attDriverFlags(d);
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
     };
   }
   // 交通費計算
@@ -1006,10 +1056,6 @@ async function loadOfficerExtras() {
     const presetFor = (pl) => { const k = Object.keys(presets).sort((a, b) => b.length - a.length).find((key) => pl.includes(key)); return k ? presets[k] : undefined; };
     // 実燃費＝カタログ燃費の半分（小数切り捨て）
     const realFuelOf = (m) => m.catalogFuel ? Math.floor(m.catalogFuel / 2) : 0;
-    // 距離入力は車割を作る体育館（北条・豊里・吉沼・洞峰）だけ出す。交通費は車割の運転にしか発生しないため
-    const CAR_GYMS_TC = ['北条', '豊里', '吉沼', '洞峰'];
-    const places = [...new Set(practices.map((p) => p.place))].filter((pl) => CAR_GYMS_TC.some((g) => pl.includes(g)));
-    $('#tcGyms').innerHTML = places.map((pl) => `<label>${esc(pl)}までの往復距離（km）</label><input type="number" class="tc-dist" data-place="${esc(pl)}" min="0" step="0.1" value="${st.settings.gymDistances[pl] ?? presetFor(pl) ?? ''}">`).join('');
     $('#tcPresets').innerHTML = Object.entries(presets).map(([k, v]) => `<label style="display:inline-block;margin:2px 10px 2px 0">${esc(k)} <input type="number" class="tc-preset" data-key="${esc(k)}" min="0" step="0.1" value="${v}" style="width:70px;display:inline-block"> km</label>`).join('');
     const syncGas = () => {
       const gp = st.settings.gasPrices[tcMonth.value];
@@ -1124,11 +1170,9 @@ async function loadOfficerExtras() {
       const rows = attendeeRows(d);
       const skRows = attendeeRowsShinkan(d);
       let html = (rows.length
-        ? '<table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
-          rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        ? attTableHtml(d, rows, attDriverFlags(d))
         : '<p class="meta">出席者はいませんでした</p>') + (skRows.length
-        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p><table><tr>' + attHeaders(d.practice).map((h) => '<th>' + h + '</th>').join('') + '</tr>' +
-          skRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') + '</table>'
+        ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p>' + attTableHtml(d, skRows, attDriverFlagsSk(d))
         : '');
       html += '<p class="meta" style="margin-top:10px">出席者の色ごと人数：' + colorCounts(d.responses) + '</p>';
       const allocP = d.allocation || {};
@@ -1155,7 +1199,8 @@ async function loadOfficerExtras() {
       const skRows = attendeeRowsShinkan(d);
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
       const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
-      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true);
+      const imgFlags = skRows.length ? [...attDriverFlags(d), false, ...attDriverFlagsSk(d)] : attDriverFlags(d);
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
     };
   }
   // 体育館の空き時間の登録
@@ -1223,7 +1268,10 @@ async function loadOfficerExtras() {
   sel.onchange = setDl; setDl();
   // 役割変更
   const roleQuery = ($('#roleSearch').value || '').trim();
-  $('#roleBody').innerHTML = members.filter((m) => !roleQuery || m.name.includes(roleQuery) || kanaKey(m).includes(roleQuery)).sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b)).map((m) => `
+  const gradeCounts = {};
+  members.forEach((m) => { const g = m.grade || '未設定'; gradeCounts[g] = (gradeCounts[g] || 0) + 1; });
+  const gradeSummary = `<p class="meta">全${members.length}人：${['6年', '5年', '4年', '3年', '2年', '1年', 'その他', '未設定'].filter((g) => gradeCounts[g]).map((g) => `${g} ${gradeCounts[g]}人`).join('・')}</p>`;
+  $('#roleBody').innerHTML = gradeSummary + members.filter((m) => !roleQuery || m.name.includes(roleQuery) || kanaKey(m).includes(roleQuery)).sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b)).map((m) => `
     <p class="meta">${esc(m.name)}（${m.role === 'officer' ? '幹部' : '部員'}・${esc(m.grade || '')}）
     <select data-grade="${m.id}">${[1,2,3,4,5,6].map((g) => `<option value="${g}年" ${m.grade === g + '年' ? 'selected' : ''}>${g}年</option>`).join('')}<option value="その他" ${m.grade === 'その他' ? 'selected' : ''}>その他</option></select>
     <button class="sub" data-role="${m.id}" data-to="${m.role === 'officer' ? 'member' : 'officer'}">${m.role === 'officer' ? '部員にする' : '幹部にする'}</button>
@@ -1319,7 +1367,8 @@ async function renderFinalConfirm() {
   for (const pr of targets) {
     const d = await api('/practices/' + pr.id + '/detail');
     const savedDrivers = Object.keys(d.allocation || {});
-    const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && !(pr.shinkan || []).includes(r.memberId)));
+    const awayIdsF = splitAwayIds(pr, d.responses);
+    const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && !(pr.shinkan || []).includes(r.memberId) && !awayIdsF.includes(r.memberId)));
     html += `<div class="card" style="border:2px solid #d32f2f">
       <h2>🚗 車出し最終確認</h2>
       <p class="meta">${esc(pr.date)} ${esc(pr.start)}〜${esc(pr.end)} ${esc(pr.place)}（${esc(pr.type)}）</p>
@@ -1354,7 +1403,7 @@ function renderBirthdays() {
   list.forEach((m) => { const mo = parseInt(m.birthday.slice(5, 7)); (byMonth[mo] = byMonth[mo] || []).push(m); });
   const todayMd = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(5);
   const curMo = parseInt(todayMd.slice(0, 2));
-  box.innerHTML = Object.keys(byMonth).sort((a, b) => ((a - curMo + 12) % 12) - ((b - curMo + 12) % 12)).map((mo) => `<p style="margin:10px 0 4px"><b>${mo}月</b></p>` + byMonth[mo].map((m) => `<p style="margin:2px 0 2px 12px">${parseInt(m.birthday.slice(5, 7))}/${parseInt(m.birthday.slice(8, 10))}　${esc(m.name)}${m.birthday.slice(5) === todayMd ? ' 🎉' : ''}</p>`).join('')).join('');
+  box.innerHTML = Object.keys(byMonth).sort((a, b) => ((a - curMo + 12) % 12) - ((b - curMo + 12) % 12)).map((mo) => `<p style="margin:10px 0 4px"><b>${mo}月</b></p>` + byMonth[mo].map((m) => `<p style="margin:2px 0 2px 12px"><span style="display:inline-block;width:2.2em">${parseInt(m.birthday.slice(8, 10))}日</span>${esc(m.name)}${m.birthday.slice(5) === todayMd ? ' 🎉' : ''}</p>`).join('')).join('');
 }
 const avModeCalEl = document.getElementById('avModeCal');
 const avModeBirthEl = document.getElementById('avModeBirth');

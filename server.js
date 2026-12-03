@@ -679,7 +679,7 @@ const server = http.createServer(async (req, res) => {
       if (!practice) return sendJson(res, 404, { error: '練習が見つかりません' });
       const b = await readBody(req);
       practice.split = Array.isArray(b.groups) && b.groups.length ? b.groups.map((g) => ({
-        label: g.label || '', start: g.start || '', end: g.end || '',
+        label: g.label || '', start: g.start || '', end: g.end || '', place: g.place || '',
         colors: Array.isArray(g.colors) ? g.colors : [],
       })) : null;
       saveData(data);
