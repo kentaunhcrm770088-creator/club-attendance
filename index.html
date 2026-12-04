@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-04-72</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-05-73</p>
 </div>
 </section>
 
@@ -142,6 +142,7 @@ label { font-size: 13px; color: #444;}
 <div id="allocBody"></div>
 <button class="sub" id="allocAuto">自動割り振り</button>
 <button class="primary" id="allocSave">車割を保存</button>
+<button class="sub" id="allocImg">車割を画像でダウンロード</button>
 <div class="err" id="allocMsg"></div>
 </div>
 <div class="card">
@@ -1018,6 +1019,17 @@ $('#allocSave').onclick = async () => {
 try { await api('/allocation', { method: 'POST', body: JSON.stringify({ practiceId: $('#allocPractice').value, assignments: collectAlloc()})});
 $('#allocMsg').textContent = '保存しました'; refresh();
 } catch (e) { $('#allocMsg').textContent = e.message;}
+};
+$('#allocImg').onclick = () => {
+if (!allocDetail) return;
+const out = collectAlloc();
+const entries = Object.entries(out);
+if (!entries.length) { alert('まだ車割が作られていません'); return; }
+const pr2 = allocDetail.practice;
+const byId = (id) => members.find((m) => m.id === id) || { id, name: '?' };
+const allParts = entries.flatMap(([drv, ps]) => [byId(drv), ...ps.map(byId)]);
+const cars = entries.map(([drv, ps]) => [allocLabel(byId(drv), allParts), ...ps.map((pid) => allocLabel(byId(pid), allParts))]);
+downloadAllocPng(`${pr2.date}　${pr2.place}　${pr2.type}　車割`, cars, `車割_${pr2.date}.png`);
 };
 
 // --- 幹部：期限変更・役割変更・変更リクエスト ---
