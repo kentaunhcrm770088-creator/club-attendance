@@ -481,6 +481,7 @@ const server = http.createServer(async (req, res) => {
       }
       for (const pr of data.practices) {
         if (Array.isArray(pr.shinkan)) pr.shinkan = pr.shinkan.filter((id) => id !== targetId);
+        if (Array.isArray(pr.going)) pr.going = pr.going.filter((id) => id !== targetId);
       }
       for (const t of Object.keys(data.sessions || {})) if (data.sessions[t] === targetId) delete data.sessions[t];
       saveData(data);
@@ -698,6 +699,19 @@ const server = http.createServer(async (req, res) => {
       saveData(data);
       const addedShinkan = practice.shinkan.filter((id) => !oldShinkan.includes(id));
       if (addedShinkan.length) notifyMembers(addedShinkan, { title: '新歓練への派遣が決まりました', body: `${practice.date} ${practice.place}の練習は新歓練への派遣が決まりました（元の練習には参加しません）` }).catch(() => {});
+      return sendJson(res, 200, { practice });
+    }
+
+    // --- オフ練の「行く！」（全員・自分の分だけ付け外し） ---
+    const goingMatch = p.match(/^\/api\/practices\/([^/]+)\/going$/);
+    if (goingMatch && req.method === 'POST') {
+      const practice = data.practices.find((x) => x.id === goingMatch[1]);
+      if (!practice) return sendJson(res, 404, { error: '練習が見つかりません' });
+      if (practice.type !== 'オフ練') return sendJson(res, 400, { error: '「行く！」はオフ練だけです' });
+      const b = await readBody(req);
+      const cur = Array.isArray(practice.going) ? practice.going : [];
+      practice.going = b.going ? [...new Set([...cur, me.id])] : cur.filter((id) => id !== me.id);
+      saveData(data);
       return sendJson(res, 200, { practice });
     }
 
