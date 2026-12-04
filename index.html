@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-05-73</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-05-74</p>
 </div>
 </section>
 
@@ -929,7 +929,8 @@ if (awayIds.length) allocDetail.responses = allocDetail.responses.filter((r) => 
 const present = allocDetail.responses.filter((r) => r.status === 'present');
 const drivers = present.filter((r) => r.car);
 const usedDrivers = Object.keys(allocDetail.allocation || {});
-allocSelected = new Set((usedDrivers.length ? usedDrivers : drivers.map((d) => d.memberId)).filter((x) => !awayIds.includes(x)));
+const curDriverIds = new Set(drivers.map((d) => d.memberId));
+allocSelected = new Set((usedDrivers.length ? usedDrivers.filter((id) => curDriverIds.has(id)) : drivers.map((d) => d.memberId)).filter((x) => !awayIds.includes(x)));
 $('#allocBody').innerHTML = '';
 renderAlloc();
 }
@@ -970,7 +971,8 @@ function collectAllocSafe() {
 function collectAlloc() {
 const out = {};
 document.querySelectorAll('.alloc-chk').forEach((c) => { if (c.checked && allocSelected && allocSelected.has(c.dataset.driver)) { (out[c.dataset.driver] = out[c.dataset.driver] || []).push(c.dataset.pass);}});
-if (allocSelected) allocSelected.forEach((id) => { if (!(id in out)) out[id] = []; });
+const curDrivers = new Set(allocDetail ? allocDetail.responses.filter((r) => r.status === 'present' && r.car).map((r) => r.memberId) : []);
+if (allocSelected) allocSelected.forEach((id) => { if (!(id in out) && curDrivers.has(id)) out[id] = []; });
 return out;
 }
 $('#allocAuto').onclick = () => {
