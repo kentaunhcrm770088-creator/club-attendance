@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-05-74</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-08-75</p>
 </div>
 </section>
 
@@ -786,6 +786,14 @@ function renderShinkanTools(pr, d, elId) {
 
 // --- 今日の一覧 ---
 let todayText = '', todayCsv = '', todayItems = [];
+const todayColDefs = [
+  { key: 'name', label: '名前', raw: (r) => r.member.name, cell: (r) => esc(r.member.name) },
+  { key: 'status', label: '出欠', raw: (r) => r.status === 'present' ? '出席' : '欠席', cell: (r) => r.status === 'present' ? '出席' : '欠席' },
+  { key: 'car', label: '車', raw: (r) => r.car ? '○（定員' + r.seats + '人）' : '', cell: (r) => r.car ? '○（定員' + r.seats + '人）' : '' },
+  { key: 'late', label: '遅刻早退', raw: (r) => lateEarlyText(r), cell: (r) => lateEarlyText(r) },
+  { key: 'comment', label: 'コメント', raw: (r) => r.comment || '', cell: (r) => esc(r.comment) },
+];
+const todayColsFor = (it) => todayColDefs.filter((c) => c.key === 'name' || c.key === 'status' || (c.key === 'car' && attHasCar(it.practice)) || (c.key === 'late' && it.responses.some((r) => lateEarlyText(r))) || (c.key === 'comment' && it.responses.some((r) => r.comment)));
 async function loadToday() {
 const j = await api('/today');
 todayItems = j.items || [];
@@ -795,24 +803,26 @@ todayText = ''; todayCsv = '練習,名前,出欠,車,遅刻早退,コメント\n
 box.innerHTML = j.items.map((it) => {
 const title = `${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`;
 todayText += `\n`;
+const cols = todayColsFor(it);
 const rows = it.responses.map((r) => {
 todayText += `${r.member.name}：${r.status === 'present'? '出席': '欠席'}${r.car? ' 車○（定員' + r.seats + '人）': ''}${lateEarlyText(r)? ' ' + lateEarlyText(r): ''}${r.comment? ' ' + r.comment: ''}\n`;
 todayCsv += `"${title}","${r.member.name}","${r.status === 'present'? '出席': '欠席'}","${r.car? '○（定員' + r.seats + '人）': ''}","${lateEarlyText(r)}","${(r.comment || '').replace(/"/g, '""')}"\n`;
-return `<tr><td>${esc(r.member.name)}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${r.car? '○（定員' + r.seats + '人）': ''}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`;
+return '<tr>' + cols.map((c) => `<td>${c.cell(r)}</td>`).join('') + '</tr>';
 }).join('');
 const fakeDetail = { allocation: it.allocation};
-return `<h2>${esc(title)}</h2><table><tr><th>名前</th><th>出欠</th><th>車</th><th>遅刻早退</th><th>コメント</th></tr>${rows}</table>` + renderAllocation(fakeDetail);
+return `<h2>${esc(title)}</h2><table><tr>${cols.map((c) => '<th>' + c.label + '</th>').join('')}</tr>${rows}</table>` + renderAllocation(fakeDetail);
 }).join('');
 }
 $('#imgToday').onclick = () => {
   if (!todayItems.length) return;
+  const defs = todayColDefs.filter((c) => todayItems.some((it) => todayColsFor(it).some((x) => x.key === c.key)));
   const rows = [];
   todayItems.forEach((it) => {
-    rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, '', '', '', '']);
-    it.responses.forEach((r) => rows.push([r.member.name, r.status === 'present' ? '出席' : '欠席', r.car ? '○（定員' + r.seats + '人）' : '', lateEarlyText(r), r.comment || '']));
+    rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, ...defs.slice(1).map(() => '')]);
+    it.responses.forEach((r) => rows.push(defs.map((c) => c.raw(r))));
   });
   const t = todayItems[0].practice.date;
-  downloadTablePng(`${t} 今日の出席一覧`, ['名前', '出欠', '車', '遅刻早退', 'コメント'], rows, `今日の出席一覧_${t}.png`, true);
+  downloadTablePng(`${t} 今日の出席一覧`, defs.map((c) => c.label), rows, `今日の出席一覧_${t}.png`, true);
 };
 $('#csvToday').onclick = () => {
 const blob = new Blob(['\ufeff' + todayCsv], { type: 'text/csv'});
