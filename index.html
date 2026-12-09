@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-82</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-83</p>
 </div>
 </section>
 
@@ -546,7 +546,7 @@ const badge = isOff ? '<span class="meta" style="font-weight:bold">回答不要<
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
-<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${isOff ? '<span id="going-count-' + pr.id + '">・行く' + goingIds.length + '人</span>' : ''}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span>${locked ? '<br><span style="color:#d32f2f;font-weight:bold">回答期限を過ぎています</span>' : ''}</div>
+<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${isOff ? '<span id="going-count-' + pr.id + '">・行く' + goingIds.length + '人</span>' : ''}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span>${locked ? '<br><span style="color:#d32f2f;font-weight:bold">期限切れ</span>' : ''}</div>
 <div style="text-align:right;white-space:nowrap">${badge}${mySummary ? `<br><span class="meta">${esc(mySummary)}</span>` : ''}${(pr.shinkan || []).includes(me.id) ? '<br><span style="color:#6a1b9a;font-weight:bold">新歓派遣</span>' : ''}<br><span class="meta" data-arrow="${pr.id}">▼</span></div>
 </div>
 <div data-prbody="${pr.id}" style="display:none;margin-top:8px">
@@ -556,7 +556,7 @@ ${isOff ? `<p class="meta">オフ練です。参加したい人だけ来てく�
 ${me.role === 'officer' && !isOff ? `<p class="meta">出席 ${present.length}人 / 欠席 ${d.responses.length - present.length}人 / 車 ${cars.length}台（同乗${cars.reduce((a, r) => a + Math.max(0, (r.seats || 0) - 1), 0)}人まで乗車可）/ 未回答 ${d.unanswered.length}人</p>` : ''}
 ${isOff ? '' : locked ? `
 ${myPendingCR ? '<p class="meta">変更リクエスト送信済み：' + crSummary(myPendingCR) + 'への変更（幹部の承認待ち）</p>' : `
-<p style="color:#d32f2f;font-weight:bold">回答期限を過ぎています${mine ? '（現在の回答：' + mySummary + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
+<p style="color:#d32f2f;font-weight:bold">期限切れ${mine ? '（現在の回答：' + mySummary + '）' : ''}。変更したい場合はこちらからリクエストを送ってください。</p>
 <div class="row">
 <div><label>出欠</label><select id="cr-st-${pr.id}"><option value="present">出席</option><option value="absent">欠席</option></select></div>
 <div><label>${isCarGym ? '遅刻（ピンの人だけ）' : '遅刻'}</label><select id="cr-le-${pr.id}"><option value="none">通常通り</option><option value="late">遅刻</option></select></div>
@@ -712,8 +712,8 @@ function renderSplitTools(pr, d, elId) {
   const isPlace = !!(sp && sp[0] && sp[0].place);
   const firstColors = sp && sp[0] ? sp[0].colors : [];
   const PLACES = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
-  const placeOpts = PLACES.filter((p) => p !== pr.place);
-  const curPlace = isPlace ? sp[0].place : (placeOpts.includes('春日') ? '春日' : placeOpts[0]);
+  const curPlace1 = isPlace ? sp[0].place : '春日';
+  const curPlace2 = isPlace && sp[1] && sp[1].place ? sp[1].place : pr.place;
   let h = '<h4>2部練</h4>';
   h += `<p class="meta">分け方 <select id="sp-mode"><option value="time" ${!isPlace ? 'selected' : ''}>時間で分ける</option><option value="place" ${isPlace ? 'selected' : ''}>場所で分ける</option></select></p>`;
   h += `<div id="sp-time-ui" ${isPlace ? 'style="display:none"' : ''}>`;
@@ -725,8 +725,9 @@ function renderSplitTools(pr, d, elId) {
   <div><label>後半 終了</label><input type="time" id="sp-e2" value="${sp && sp[1] && !isPlace ? sp[1].end : '22:00'}"></div></div>`;
   h += `</div>`;
   h += `<div id="sp-place-ui" ${!isPlace ? 'style="display:none"' : ''}>`;
-  h += `<p class="meta"><select id="sp-place">${placeOpts.map((p) => `<option value="${p}" ${p === curPlace ? 'selected' : ''}>${p}</option>`).join('')}</select> で練習する色を選んでください（選ばなかった色は${esc(pr.place)}になります）</p>`;
+  h += `<p class="meta"><select id="sp-place1">${PLACES.map((p) => `<option value="${p}" ${p === curPlace1 ? 'selected' : ''}>${p}</option>`).join('')}</select> の色を選んでください</p>`;
   h += COLORS.map((c) => `<label style="margin-right:6px"><input type="checkbox" class="chk sp-col-p" value="${c}" ${isPlace && firstColors.includes(c) ? 'checked' : ''}> ${c}</label>`).join('');
+  h += `<p class="meta">選ばなかった色は <select id="sp-place2">${PLACES.map((p) => `<option value="${p}" ${p === curPlace2 ? 'selected' : ''}>${p}</option>`).join('')}</select> です</p>`;
   h += `</div>`;
   h += `<button class="sub" id="sp-save">2部練の表を作る</button> `;
   if (sp) h += `<button class="sub" id="sp-clear">2部練をやめる</button> <button class="sub" id="sp-export">2部練の表を出力</button>`;
@@ -747,11 +748,12 @@ function renderSplitTools(pr, d, elId) {
   el.querySelector('#sp-save').onclick = async () => {
     let groups;
     if (modeSel.value === 'place') {
-      const place = el.querySelector('#sp-place').value;
+      const place1 = el.querySelector('#sp-place1').value;
+      const place2 = el.querySelector('#sp-place2').value;
       const cols = Array.from(el.querySelectorAll('.sp-col-p')).filter((c) => c.checked).map((c) => c.value);
       groups = [
-        { label: place, place, start: pr.start, end: pr.end, colors: cols },
-        { label: pr.place, place: pr.place, start: pr.start, end: pr.end, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
+        { label: place1, place: place1, start: pr.start, end: pr.end, colors: cols },
+        { label: place2, place: place2, start: pr.start, end: pr.end, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
       ];
     } else {
       const cols = Array.from(el.querySelectorAll('.sp-col')).filter((c) => c.checked).map((c) => c.value);

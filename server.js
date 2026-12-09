@@ -535,7 +535,7 @@ const server = http.createServer(async (req, res) => {
       if (!targetPractice) return sendJson(res, 400, { error: '練習が見つかりません' });
       if (targetPractice.type === 'オフ練') return sendJson(res, 400, { error: 'オフ練は出欠回答が不要です' });
       if (targetPractice.deadline && new Date() > new Date(targetPractice.deadline))
-        return sendJson(res, 400, { error: '回答期限を過ぎています。変更リクエストを使ってください' });
+        return sendJson(res, 400, { error: '期限切れです。変更リクエストを使ってください' });
       let transport = ['driver', 'passenger', 'pin'].includes(b.transport) ? b.transport : (b.car ? 'driver' : 'passenger');
       let departure = ['first', 'second'].includes(b.departure) ? b.departure : 'first';
       if (transport === 'pin') departure = '';
