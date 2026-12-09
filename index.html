@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-81</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-82</p>
 </div>
 </section>
 
@@ -706,6 +706,7 @@ function splitAwayIds(pr, responses) {
   return (responses || []).filter((r) => r.status === 'present' && awayColors.has(r.color || '')).map((r) => r.memberId);
 }
 function renderSplitTools(pr, d, elId) {
+  if (d && d.practice) pr = d.practice;
   const el = document.getElementById(elId || 'split-' + pr.id); if (!el) return;
   const sp = pr.split;
   const isPlace = !!(sp && sp[0] && sp[0].place);
@@ -773,6 +774,7 @@ function renderSplitTools(pr, d, elId) {
   };
 }
 function renderShinkanTools(pr, d, elId) {
+  if (d && d.practice) pr = d.practice;
   const el = document.getElementById(elId || 'shinkan-' + pr.id); if (!el) return;
   const present = sortByGradeDesc(d.responses.filter((r) => r.status === 'present'));
   const cur = pr.shinkan || [];
