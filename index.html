@@ -56,7 +56,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-76</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-77</p>
 </div>
 </section>
 
@@ -786,6 +786,14 @@ function renderShinkanTools(pr, d, elId) {
 
 // --- 今日の一覧 ---
 let todayCsv = '', todayItems = [];
+const todayColDefs = [
+  { key: 'name', label: '名前', raw: (r) => r.member.name },
+  { key: 'status', label: '出欠', raw: (r) => r.status === 'present' ? '出席' : '欠席' },
+  { key: 'car', label: '車', raw: (r) => r.car ? '○（定員' + r.seats + '人）' : '' },
+  { key: 'late', label: '遅刻早退', raw: (r) => lateEarlyText(r) },
+  { key: 'comment', label: 'コメント', raw: (r) => r.comment || '' },
+];
+const todayColsFor = (it) => todayColDefs.filter((c) => c.key === 'name' || c.key === 'status' || (c.key === 'car' && attHasCar(it.practice)) || (c.key === 'late' && it.responses.some((r) => lateEarlyText(r))) || (c.key === 'comment' && it.responses.some((r) => r.comment)));
 async function loadToday() {
   const j = await api('/today');
   todayItems = j.items || [];
@@ -809,25 +817,14 @@ async function loadToday() {
 }
 $('#imgToday').onclick = () => {
   if (!todayItems.length) return;
-  const hasCar = todayItems.some((it) => attHasCar(it.practice));
-  const headers = hasCar ? ['名前', '学年', '先発or後発orピン', '車出しor同乗'] : ['名前', '学年'];
-  const rows = [], flags = [];
-  const pad = (r) => { const x = r.slice(0, headers.length); while (x.length < headers.length) x.push(''); return x; };
+  const defs = todayColDefs.filter((c) => todayItems.some((it) => todayColsFor(it).some((x) => x.key === c.key)));
+  const rows = [];
   todayItems.forEach((it) => {
-    const d = { practice: it.practice, responses: it.responses, allocation: it.allocation };
-    rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, ...headers.slice(1).map(() => '')]);
-    flags.push(false);
-    const rs = attendeeRows(d); const rf = attDriverFlags(d);
-    rs.forEach((r, i) => { rows.push(pad(r)); flags.push(!!rf[i]); });
-    const sk = attendeeRowsShinkan(d); const sf = attDriverFlagsSk(d);
-    if (sk.length) {
-      rows.push(pad(['【新歓派遣】']));
-      flags.push(false);
-      sk.forEach((r, i) => { rows.push(pad(r)); flags.push(!!sf[i]); });
-    }
+    rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, ...defs.slice(1).map(() => '')]);
+    it.responses.forEach((r) => rows.push(defs.map((c) => c.raw(r))));
   });
   const t = todayItems[0].practice.date;
-  downloadTablePng(`${t} 今日の出席一覧`, headers, rows, `今日の出席一覧_${t}.png`, true, flags);
+  downloadTablePng(`${t} 今日の出席一覧`, defs.map((c) => c.label), rows, `今日の出席一覧_${t}.png`, true);
 };
 $('#csvToday').onclick = () => {
   const blob = new Blob(['\ufeff' + todayCsv], { type: 'text/csv' });
