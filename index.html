@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-84</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-85</p>
 </div>
 </section>
 
@@ -299,6 +299,51 @@ window.downloadTablePng = (title, header, rows, filename, redTitle, hlFlags) => 
       ctx.fillText(String(cell ?? ''), x + pad, y + 23);
       x += colW[ci];
     });
+  });
+  shareCanvasImage(cv, filename);
+};
+window.downloadSplitPng = (title, groups, filename) => {
+  const scale = 2, pad = 16, rowH = 34, titleH = 44, bandH = 36, gap = 24, font = '16px sans-serif';
+  const header = ['名前', '学年', '色分け'];
+  const meas = document.createElement('canvas').getContext('2d'); meas.font = font;
+  const tables = groups.map((g) => {
+    const rows = g.people.map((r) => [r.member.name, r.member.grade || '', r.color || '']);
+    const all = [header, ...rows];
+    const colW = header.map((_, i) => Math.max(...all.map((r) => meas.measureText(String(r[i] ?? '')).width)) + pad * 2);
+    meas.font = 'bold 16px sans-serif';
+    const bandW = meas.measureText(g.band).width + pad * 2;
+    meas.font = font;
+    const tableW = colW.reduce((a, b) => a + b, 0);
+    if (bandW > tableW) colW[colW.length - 1] += bandW - tableW;
+    return { rows, colW, w: Math.max(tableW, bandW), band: g.band };
+  });
+  const width = tables.reduce((a, t) => a + t.w, 0) + gap * (tables.length - 1);
+  const maxRows = Math.max(...tables.map((t) => t.rows.length));
+  const height = titleH + bandH + rowH * (maxRows + 1) + pad;
+  const cv = document.createElement('canvas'); cv.width = width * scale; cv.height = height * scale;
+  const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(title, pad, 29);
+  let ox = 0;
+  tables.forEach((t) => {
+    ctx.fillStyle = '#e8f5ee'; ctx.fillRect(ox, titleH, t.w, bandH);
+    ctx.strokeStyle = '#cccccc'; ctx.strokeRect(ox, titleH, t.w, bandH);
+    ctx.fillStyle = '#222222'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(t.band, ox + pad, titleH + 24);
+    ctx.font = font;
+    const all = [header, ...t.rows];
+    all.forEach((r, ri) => {
+      const y = titleH + bandH + ri * rowH;
+      if (ri === 0) { ctx.fillStyle = '#e8f5ee'; ctx.fillRect(ox, y, t.w, rowH); }
+      ctx.strokeStyle = '#cccccc'; ctx.strokeRect(ox, y, t.w, rowH);
+      let x = ox;
+      r.forEach((cell, ci) => {
+        ctx.strokeRect(x, y, t.colW[ci], rowH);
+        ctx.fillStyle = '#222222'; ctx.font = ri === 0 ? 'bold 16px sans-serif' : font;
+        ctx.fillText(String(cell ?? ''), x + pad, y + 23);
+        x += t.colW[ci];
+      });
+    });
+    ox += t.w + gap;
   });
   shareCanvasImage(cv, filename);
 };
@@ -730,7 +775,7 @@ function renderSplitTools(pr, d, elId) {
   h += `<p class="meta">選ばなかった色は <select id="sp-place2">${PLACES.map((p) => `<option value="${p}" ${p === curPlace2 ? 'selected' : ''}>${p}</option>`).join('')}</select> です</p>`;
   h += `</div>`;
   h += `<button class="sub" id="sp-save">2部練の表を作る</button> `;
-  if (sp) h += `<button class="sub" id="sp-clear">2部練をやめる</button> <button class="sub" id="sp-export">2部練の表を出力</button>`;
+  if (sp) h += `<button class="sub" id="sp-clear">2部練をやめる</button> <button class="sub" id="sp-export">2部練の表を出力</button> <button class="sub" id="sp-img">2部練の表を画像でダウンロード</button>`;
   if (sp) {
     splitGroupsFor(pr, d).forEach((g) => {
       h += `<p class="meta"><b>${esc(g.label)}（${esc(g.start)}〜${esc(g.end)}）${g.people.length}人</b></p>`;
@@ -773,6 +818,11 @@ function renderSplitTools(pr, d, elId) {
     splitGroupsFor(pr, d).forEach((g) => g.people.forEach((r) => { csv += `"${isPlace ? g.label : g.label + ' ' + g.start + '〜' + g.end}","${r.member.name}","${r.member.grade || ''}","${r.color || ''}"\n`; }));
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `2部練_${pr.date}.csv`; a.click();
+  };
+  const simg = el.querySelector('#sp-img');
+  if (simg) simg.onclick = () => {
+    const gs = splitGroupsFor(pr, d).map((g) => ({ band: `${g.label}（${g.start}〜${g.end}）${g.people.length}人`, people: g.people }));
+    downloadSplitPng(`${pr.date} ${pr.place} ${pr.type} 2部練`, gs, `2部練_${pr.date}.png`);
   };
 }
 function renderShinkanTools(pr, d, elId) {
