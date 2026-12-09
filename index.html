@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-85</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-86</p>
 </div>
 </section>
 
@@ -759,6 +759,8 @@ function renderSplitTools(pr, d, elId) {
   const PLACES = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
   const curPlace1 = isPlace ? sp[0].place : '春日';
   const curPlace2 = isPlace && sp[1] && sp[1].place ? sp[1].place : pr.place;
+  const curP1Start = isPlace && sp[0].start ? sp[0].start : pr.start;
+  const curP1End = isPlace && sp[0].end ? sp[0].end : pr.end;
   let h = '<h4>2部練</h4>';
   h += `<p class="meta">分け方 <select id="sp-mode"><option value="time" ${!isPlace ? 'selected' : ''}>時間で分ける</option><option value="place" ${isPlace ? 'selected' : ''}>場所で分ける</option></select></p>`;
   h += `<div id="sp-time-ui" ${isPlace ? 'style="display:none"' : ''}>`;
@@ -771,6 +773,7 @@ function renderSplitTools(pr, d, elId) {
   h += `</div>`;
   h += `<div id="sp-place-ui" ${!isPlace ? 'style="display:none"' : ''}>`;
   h += `<p class="meta"><select id="sp-place1">${PLACES.map((p) => `<option value="${p}" ${p === curPlace1 ? 'selected' : ''}>${p}</option>`).join('')}</select> の色を選んでください</p>`;
+  h += `<div class="row"><div><label>開始</label><input type="time" id="sp-ps1" value="${curP1Start}"></div><div><label>終了</label><input type="time" id="sp-pe1" value="${curP1End}"></div></div>`;
   h += COLORS.map((c) => `<label style="margin-right:6px"><input type="checkbox" class="chk sp-col-p" value="${c}" ${isPlace && firstColors.includes(c) ? 'checked' : ''}> ${c}</label>`).join('');
   h += `<p class="meta">選ばなかった色は <select id="sp-place2">${PLACES.map((p) => `<option value="${p}" ${p === curPlace2 ? 'selected' : ''}>${p}</option>`).join('')}</select> です</p>`;
   h += `</div>`;
@@ -797,7 +800,7 @@ function renderSplitTools(pr, d, elId) {
       const place2 = el.querySelector('#sp-place2').value;
       const cols = Array.from(el.querySelectorAll('.sp-col-p')).filter((c) => c.checked).map((c) => c.value);
       groups = [
-        { label: place1, place: place1, start: pr.start, end: pr.end, colors: cols },
+        { label: place1, place: place1, start: el.querySelector('#sp-ps1').value || pr.start, end: el.querySelector('#sp-pe1').value || pr.end, colors: cols },
         { label: place2, place: place2, start: pr.start, end: pr.end, colors: COLORS.filter((c) => !cols.includes(c)).concat(['']) },
       ];
     } else {
