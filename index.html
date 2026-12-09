@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-80</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-81</p>
 </div>
 </section>
 
@@ -584,16 +584,22 @@ ${isCarGym ? `<div class="row">
 `}
 ${me.role === 'officer' ? `
 <details style="margin-top:10px"><summary class="meta">みんなの回答・車割を見る</summary>
+<p class="meta">出席 ${d.responses.filter((r) => r.status === 'present').length}人／欠席 ${d.responses.filter((r) => r.status !== 'present').length}人／未回答 ${d.unanswered.length}人</p>
 <p class="meta">色分け別（出席）：${colorCounts(d.responses)}</p>
 <button class="sub" data-export="${pr.id}">出席者リストを表で出力（名前・学年・車）</button>
 <button class="sub" data-imgexport="${pr.id}">出席者リストを画像でダウンロード</button>
 <button class="sub" data-allocimg="${pr.id}">車割を画像でダウンロード</button>
 <button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f">この練習を削除（回答も全部消えます）</button>
-<table><tr><th>名前</th><th>学年</th><th>出欠</th><th>車</th><th>発</th><th>色分け</th><th>遅刻早退</th><th>コメント</th></tr>
-${sortByGradeDesc(d.responses).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.member.grade || '')}</td><td>${r.status === 'present'? '出席': '欠席'}</td><td>${transportText(r)}</td><td>${departureText(r)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
-</table>
+<details><summary class="meta">出席者</summary>
+<table><tr><th>名前</th><th>色</th><th>遅刻</th><th>コメント</th></tr>
+${sortByGradeDesc(d.responses.filter((r) => r.status === 'present')).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
+</table></details>
+<details><summary class="meta">欠席者</summary>
+<table><tr><th>名前</th><th>色</th><th>遅刻</th><th>コメント</th></tr>
+${sortByGradeDesc(d.responses.filter((r) => r.status !== 'present')).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
+</table></details>
+${!isOff && d.unanswered.length ? `<details><summary class="meta">未回答</summary><p class="meta">${[...d.unanswered].sort((a, b) => (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b)).map((u) => esc(u.name)).join('、')}</p></details>` : ''}
 ${renderAllocation(d)}
-${!isOff && d.unanswered.length? '<p class="meta">未回答：' + d.unanswered.map((u) => esc(u.name)).join('、') + '</p>': ''}
 </details>` : renderAllocation(d)}
 </div>
 `;
