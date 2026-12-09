@@ -31,6 +31,7 @@ label { font-size: 13px; color: #444;}
 .seatWrap { position: relative;}
 .seatBg { position: absolute; left: 9px; top: calc(50% - 2px); transform: translateY(-50%); color: #9aa5a0; font-size: 14px; pointer-events: none;}
 .seatIn { text-align: right;}
+.badge{display:none;background:#ff3b30;color:#fff;border-radius:999px;font-size:12px;font-weight:bold;line-height:1;padding:3px 7px;margin-left:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-77</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-78</p>
 </div>
 </section>
 
@@ -237,7 +238,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="opwMsg"></div>
 </div>
 <div class="card">
-<h2>📩 変更リクエスト（期限後の出欠変更）</h2>
+<h2>📩 変更リクエスト<span id="crBadge" class="badge"></span></h2>
 <div id="crBody">読み込み中…</div>
 </div>
 </div>
@@ -1354,6 +1355,7 @@ async function loadOfficerExtras() {
     const j = await api('/change-requests');
     const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending');
     const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
+    const crB = $('#crBadge'); if (crB) { crB.textContent = pend.length; crB.style.display = pend.length ? 'inline-block' : 'none'; }
     $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
       <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
       <button class="sub" data-crdecide="approved" data-crid="${c.id}">承認して回答に反映</button>
