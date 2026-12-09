@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-78</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-79</p>
 </div>
 </section>
 
@@ -1353,14 +1353,15 @@ async function loadOfficerExtras() {
   // 変更リクエスト
   try {
     const j = await api('/change-requests');
-    const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending');
+    const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending').sort((a, b) => String((a.practice && a.practice.date) || '9999-99-99').localeCompare(String((b.practice && b.practice.date) || '9999-99-99')));
     const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
     const crB = $('#crBadge'); if (crB) { crB.textContent = pend.length; crB.style.display = pend.length ? 'inline-block' : 'none'; }
     $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
       <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
       <button class="sub" data-crdecide="approved" data-crid="${c.id}">承認して回答に反映</button>
       <button class="sub" data-crdecide="rejected" data-crid="${c.id}">却下</button></p>`).join('') : '<p class="meta">対応待ちのリクエストはありません。</p>')
-      + done.slice(-10).map((c) => `<p class="meta" style="opacity:.65">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}（${c.status === 'approved' ? '承認済み' : '却下済み'}）</p>`).join('');
+      + (done.length ? '<p style="margin:2px 0"><button class="sub" id="crHistBtn" style="font-size:12px;padding:2px 10px">処理済みの履歴を見る</button></p><div id="crHist" style="display:none">' + done.slice(-10).map((c) => `<p class="meta" style="opacity:.65">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}（${c.status === 'approved' ? '承認済み' : '却下済み'}）</p>`).join('') + '</div>' : '');
+    const crHB = $('#crHistBtn'); if (crHB) crHB.onclick = () => { const h = $('#crHist'); const open = h.style.display !== 'none'; h.style.display = open ? 'none' : ''; crHB.textContent = open ? '処理済みの履歴を見る' : '閉じる'; };
     document.querySelectorAll('[data-crdecide]').forEach((b) => b.onclick = async () => {
       try { await api('/change-requests/' + b.dataset.crid + '/decide', { method: 'POST', body: JSON.stringify({ decision: b.dataset.crdecide }) }); loadOfficerExtras(); refresh(); }
       catch (e) { alert(e.message); }
