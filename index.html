@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-83</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-09-84</p>
 </div>
 </section>
 
@@ -1191,7 +1191,7 @@ async function loadOfficerExtras() {
       const key = byYear ? 'changesThisYear' : 'changesThisMonth';
       const sorted = [...members].sort((a, b) => ((b[key] || 0) - (a[key] || 0)) || (gradeNum(b.grade) - gradeNum(a.grade)) || byKana(a, b));
       chg.innerHTML = `<div class="row"><button class="${byYear ? 'sub' : 'primary'}" id="chgByMonth">今月順</button><button class="${byYear ? 'primary' : 'sub'}" id="chgByYear">${new Date().getFullYear()}年累計順</button></div>` +
-        '<div style="margin-top:6px">' + sorted.map((m) => `${esc(m.name)}：今月${m.changesThisMonth || 0}回・${new Date().getFullYear()}年累計${m.changesThisYear || 0}回`).join('<br>') + '</div>';
+        '<table style="margin-top:6px"><tr><th>名前</th><th>今月</th><th>' + new Date().getFullYear() + '年累計</th></tr>' + sorted.map((m) => `<tr><td>${esc(m.name)}</td><td>${m.changesThisMonth || 0}回</td><td>${m.changesThisYear || 0}回</td></tr>`).join('') + '</table>';
       $('#chgByMonth').onclick = () => renderChg(false);
       $('#chgByYear').onclick = () => renderChg(true);
     };
