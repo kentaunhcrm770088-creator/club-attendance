@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-09-86</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-13-87</p>
 </div>
 </section>
 
@@ -209,10 +209,9 @@ label { font-size: 13px; color: #444;}
 <p class="meta" id="tcGasNote"></p>
 <details style="margin-top:6px"><summary class="meta">距離一覧（往復km）</summary>
 <div id="tcPresets" style="margin-top:6px"></div>
-<p class="meta">距離の初期値を変えたい時は、ここを直して「距離と価格を保存」を押してください。</p>
+<p class="meta">距離を変えると、そのまま保存されます。</p>
 </details>
-<p class="meta">距離は、主な体育館までの往復距離が初期設定されています。実際の距離と異なる場合は、修正して保存してください。<br>燃費は、カタログ燃費の半分（小数点以下切り捨て）を実燃費として計算します。ガソリン代は、計算結果を切り上げて算出します。<br>また、ガソリン代は各人の車の燃料種別（レギュラー／ハイオク）に応じた価格で計算されます。<br>カタログ燃費や燃料種別を変更したい場合は、下の「部員の役割・学年・燃費を変更」から入力してください。</p>
-<button class="sub" id="tcSaveSettings">距離と価格を保存</button>
+<p class="meta">燃費は、カタログ燃費の半分（小数点以下切り捨て）を実燃費として計算します。ガソリン代は、計算結果を切り上げて算出します。<br>また、ガソリン代は各人の車の燃料種別（レギュラー／ハイオク）に応じた価格で計算されます。<br>カタログ燃費や燃料種別を変更したい場合は、下の「部員の役割・学年・燃費を変更」から入力してください。</p>
 <button class="primary" id="tcCalc">計算する</button>
 <div id="tcResult" style="margin-top:8px"></div>
 <div class="err" id="tcMsg"></div>
@@ -1184,25 +1183,33 @@ async function loadOfficerExtras() {
         }
         const src = g.source || '自動取得';
         $('#tcGasNote').textContent = `${src}${dl ? '（' + dl + '）' : ''}：レギュラー ${g.regular}円/L・ハイオク ${g.high}円/L`;
-        $('#tcMsg').textContent = '価格を取得しました。「距離と価格を保存」を押すと保存されます';
+        await saveGasPrices();
+        $('#tcMsg').textContent = '価格を取得して保存しました';
       } catch (e) {
         $('#tcMsg').textContent = '自動取得できませんでした。手入力してください';
       }
     };
-    $('#tcSaveSettings').onclick = async () => {
-      const gymDistances = { ...st.settings.gymDistances };
-      document.querySelectorAll('.tc-dist').forEach((i) => { if (i.value !== '') gymDistances[i.dataset.place] = parseFloat(i.value); });
+    const saveGasPrices = async () => {
       const gasPrices = { ...st.settings.gasPrices };
       const entry = {};
       if ($('#tcGasRegular').value !== '') entry.regular = parseFloat($('#tcGasRegular').value);
       if ($('#tcGasHigh').value !== '') entry.high = parseFloat($('#tcGasHigh').value);
       if (Object.keys(entry).length) gasPrices[tcMonth.value] = entry; else delete gasPrices[tcMonth.value];
-      const presetOverrides = { ...(st.settings.presetOverrides || {}) };
-      document.querySelectorAll('.tc-preset').forEach((i) => { if (i.value !== '') presetOverrides[i.dataset.key] = parseFloat(i.value); });
-      await api('/settings', { method: 'POST', body: JSON.stringify({ gymDistances, gasPrices, presetOverrides }) });
-      st.settings.gymDistances = gymDistances; st.settings.gasPrices = gasPrices; st.settings.presetOverrides = presetOverrides;
-      $('#tcMsg').textContent = '保存しました';
+      await api('/settings', { method: 'POST', body: JSON.stringify({ gasPrices }) });
+      st.settings.gasPrices = gasPrices;
     };
+    ['#tcGasRegular', '#tcGasHigh'].forEach((sel) => { $(sel).onchange = async () => { await saveGasPrices(); $('#tcMsg').textContent = '価格を保存しました'; }; });
+    document.querySelectorAll('.tc-preset').forEach((i) => {
+      i.onchange = async () => {
+        if (i.value === '') return;
+        const presetOverrides = { ...(st.settings.presetOverrides || {}) };
+        presetOverrides[i.dataset.key] = parseFloat(i.value);
+        presets[i.dataset.key] = parseFloat(i.value);
+        await api('/settings', { method: 'POST', body: JSON.stringify({ presetOverrides }) });
+        st.settings.presetOverrides = presetOverrides;
+        $('#tcMsg').textContent = '距離を保存しました';
+      };
+    });
     $('#tcCalc').onclick = async () => {
       const month = tcMonth.value;
       const prices = { regular: parseFloat($('#tcGasRegular').value), high: parseFloat($('#tcGasHigh').value) };
