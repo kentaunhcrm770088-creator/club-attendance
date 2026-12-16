@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-93</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-94</p>
 </div>
 </section>
 
@@ -656,7 +656,7 @@ ${me.role === 'officer' ? `
 <details style="margin-top:10px"><summary class="meta">みんなの回答・車割を見る</summary>
 <p class="meta">出席 ${d.responses.filter((r) => r.status === 'present').length}人／欠席 ${d.responses.filter((r) => r.status !== 'present').length}人／未回答 ${d.unanswered.length}人</p>
 <p class="meta">色分け別（出席）：${colorCounts(d.responses)}</p>
-<button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f">この練習を削除（回答も全部消えます）</button>
+<button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f;font-size:12px">練習の削除</button>
 <details><summary class="meta">出席者</summary>
 <table><tr><th>名前</th><th>色</th><th>遅刻</th><th>コメント</th></tr>
 ${sortByGradeDesc(d.responses.filter((r) => r.status === 'present')).map((r) => `<tr><td>${esc(r.member.name)}</td><td>${esc(r.color || '')}</td><td>${lateEarlyText(r)}</td><td>${esc(r.comment)}</td></tr>`).join('')}
