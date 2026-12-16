@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-105</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-106</p>
 </div>
 </section>
 
@@ -1441,7 +1441,8 @@ async function loadOfficerExtras() {
   try {
     const j = await api('/change-requests');
     const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending').sort((a, b) => String((a.practice && a.practice.date) || '9999-99-99').localeCompare(String((b.practice && b.practice.date) || '9999-99-99')));
-    const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
+    const weekStart = (() => { const n = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })); n.setHours(0,0,0,0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return n; })();
+    const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending' && c.createdAt && new Date(new Date(c.createdAt).toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })) >= weekStart);
     const crB = $('#crBadge'); if (crB) { crB.textContent = pend.length; crB.style.display = pend.length ? 'inline-block' : 'none'; }
     $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
       <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}${crTime(c) ? '<br><span style="font-size:12px">' + crTime(c) + '</span>' : ''}<br>
