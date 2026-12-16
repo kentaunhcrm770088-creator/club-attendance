@@ -5,38 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>部活出席管理</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#1a7f4b">
 <style>
 * { box-sizing: border-box;}
-body { font-family: -apple-system, sans-serif; margin: 0; background: #eef2ee; color: #17301f;}
-header { background: #14532d; color: #fff; padding: 18px 16px; display: flex; justify-content: space-between; align-items: center; border-radius: 0 0 20px 20px;}
-header h1 { font-size: 20px; margin: 0;}
-header button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 999px; padding: 6px 10px; font-size: 12px;}
-.nameCircle { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; background:#facc15; color:#14532d; font-weight:800; font-size:17px; margin-right:8px; vertical-align:middle;}
-main { max-width: 720px; margin: 0 auto; padding: 14px 14px 96px;}
-.card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(20,60,35,.07);}
-h2 { font-size: 17px; margin: 4px 0 12px;}
-input, select, textarea { width: 100%; padding: 11px; margin: 5px 0 12px; border: 1px solid #d7e0d7; border-radius: 12px; font-size: 15px; background:#fbfdfb;}
-button.primary { background: #14532d; color: #fff; border: 0; border-radius: 14px; padding: 14px; width: 100%; font-size: 15px; font-weight: 700;}
-button.sub { background: #fff; color: #14532d; border: 1px solid #c9d8c9; border-radius: 999px; padding: 9px 14px; margin: 4px 4px 4px 0; font-weight: 600;}
+body { font-family: sans-serif; margin: 0; background: #f4f6f5; color: #222;}
+header { background: #1a7f4b; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;}
+header h1 { font-size: 17px; margin: 0;}
+header button { background: #fff; color: #1a7f4b; border: 0; border-radius: 6px; padding: 6px 10px;}
+main { max-width: 720px; margin: 0 auto; padding: 14px;}
+.card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08);}
+h2 { font-size: 15px; margin: 4px 0 10px;}
+input, select, textarea { width: 100%; padding: 9px; margin: 5px 0 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px;}
+button.primary { background: #1a7f4b; color: #fff; border: 0; border-radius: 8px; padding: 11px; width: 100%; font-size: 15px;}
+button.sub { background: #e8f3ec; color: #1a7f4b; border: 1px solid #1a7f4b; border-radius: 8px; padding: 8px 12px; margin: 4px 4px 4px 0;}
 .row { display: flex; gap: 8px;}.row > * { flex: 1;}
-.meta { color: #5b6b5f; font-size: 13px;}
+.meta { color: #555; font-size: 13px;}
 table { width: 100%; border-collapse: collapse; font-size: 13px;}
-th, td { border-bottom: 1px solid #e6eee6; padding: 7px 4px; text-align: left;}
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; display: flex; gap: 4px; padding: 10px 10px 22px; border-top: 1px solid #e2e8e2; z-index: 50;}
-.tabs button { flex: 1; padding: 12px 2px; border-radius: 999px; border: 0; background: transparent; color: #5b6b5f; font-size: 14px; font-weight: 700;}
-.tabs button.on { background: #14532d; color: #fff;}
+th, td { border-bottom: 1px solid #e3e3e3; padding: 6px 4px; text-align: left;}
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;}
+.tabs button { flex: 1; padding: 9px 4px; border-radius: 8px; border: 1px solid #1a7f4b; background: #fff; color: #1a7f4b; font-size: 13px;}
+.tabs button.on { background: #1a7f4b; color: #fff;}
 .err { color: #c0392b; font-size: 13px; min-height: 18px;}
-label { font-size: 13px; color: #44554a; font-weight: 600;}
+label { font-size: 13px; color: #444;}
 .chk { width: auto;}
 .seatWrap { position: relative;}
 .seatBg { position: absolute; left: 9px; top: calc(50% - 2px); transform: translateY(-50%); color: #9aa5a0; font-size: 14px; pointer-events: none;}
 .seatIn { text-align: right;}
 .badge{display:none;background:#ff3b30;color:#fff;border-radius:999px;font-size:12px;font-weight:bold;line-height:1;padding:3px 7px;margin-left:6px;vertical-align:middle}
-.menuHead { font-size: 16px; font-weight: 800; margin: 20px 4px 8px;}
-.menuGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;}
-.menuGrid button { background:#fff; border:1px solid #d7e0d7; border-radius:16px; padding:18px 6px; font-size:14px; font-weight:700; color:#17301f;}
-.menuGrid button.on { background:#14532d; color:#fff; border-color:#14532d;}
+
+/* 出欠入力画面だけ新スタイル */
+#tab-practices .card { border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(20,60,35,.08); border-top: 6px solid #14532d;}
+#tab-practices [data-prhead] b { font-size: 21px !important; color: #14532d;}
+#tab-practices input, #tab-practices select { border-radius: 12px; border-color: #d7e0d7; padding: 11px; background: #fbfdfb;}
+#tab-practices button.primary { background: #14532d; border-radius: 14px; padding: 14px; font-weight: 700;}
+#tab-practices button.sub { border-radius: 999px; border-color: #c9d8c9; color: #14532d; background: #fff; font-weight: 600;}
+#tab-practices label { font-weight: 600; color: #44554a;}
 </style>
 </head>
 <body>
@@ -62,7 +65,7 @@ label { font-size: 13px; color: #44554a; font-weight: 600;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-96</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-97</p>
 </div>
 </section>
 
@@ -570,7 +573,7 @@ window.enablePush = async () => {
 async function showApp() {
 try { const j = await api('/me'); me = j.member; } catch {}
 $('#authView').style.display = 'none'; $('#appView').style.display = 'block';
-$('#userBox').innerHTML = `<span class="nameCircle">${esc((me.surname || me.name || '').charAt(0))}</span>${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="toggleProfile()">プロフィール</button> <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
+$('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="toggleProfile()">プロフィール</button> <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
 const info = document.getElementById('myInfo');
 if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）`;
 if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { $('#todayTab').style.display = 'none'; }
@@ -617,7 +620,7 @@ const myPendingCR = myCRList.filter((c) => c.practiceId === pr.id && (c.status |
 const dowJa = '日月火水木金土'[new Date(pr.date + 'T00:00:00').getDay()];
 const mdLabel = pr.date.slice(5).replace('-', '/');
 const mySummary = !mine ? '' : mine.status !== 'present' ? '欠席' : '出席・' + transportText(mine) + (mine.transport !== 'pin' ? '・' + departureText(mine) : '');
-const badge = isOff ? '<span class="meta" style="font-weight:bold">回答不要</span>' : mine ? '<span style="color:#2e7d32;font-weight:bold">回答済み</span>' : '<span style="color:#d32f2f;font-weight:bold">未回答</span>';
+const badge = isOff ? '<span class="meta" style="font-weight:bold">回答不要</span>' : mine ? '<span style="background:#facc15;color:#14532d;font-weight:bold;border-radius:999px;padding:4px 12px">回答済み</span>' : '<span style="background:#fee2e2;color:#b91c1c;font-weight:bold;border-radius:999px;padding:4px 12px">未回答</span>';
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -1433,7 +1436,6 @@ async function loadOfficerExtras() {
     const pend = j.changeRequests.filter((c) => (c.status || 'pending') === 'pending').sort((a, b) => String((a.practice && a.practice.date) || '9999-99-99').localeCompare(String((b.practice && b.practice.date) || '9999-99-99')));
     const done = j.changeRequests.filter((c) => (c.status || 'pending') !== 'pending');
     const crB = $('#crBadge'); if (crB) { crB.textContent = pend.length; crB.style.display = pend.length ? 'inline-block' : 'none'; }
-    const crM = $('#crBadgeMenu'); if (crM) { crM.textContent = pend.length; crM.style.display = pend.length ? 'inline-block' : 'none'; }
     $('#crBody').innerHTML = (pend.length ? pend.map((c) => `
       <p class="meta">${esc(c.practice ? c.practice.date + ' ' + c.practice.place : '')}：${esc(c.member.name)} → ${crSummary(c)}に変更希望${c.message ? '（' + esc(c.message) + '）' : ''}<br>
       <button class="sub" data-crdecide="approved" data-crid="${c.id}">承認して回答に反映</button>
@@ -1567,47 +1569,26 @@ document.querySelectorAll('#avPrev, #avNext').forEach((b) => b.onclick = () => {
   renderAvail();
 });
 
-// --- 幹部メニュー（見出し付き2列ボタン、押すと下に広がる） ---
+// --- 幹部メニューをアコーディオン化（タイトルだけ表示し、押すと広がる） ---
 (() => {
   const tab = document.querySelector('#tab-officer');
-  const groups = [
-    ['練習', [['✏️ 変更リクエスト','変更リクエスト'],['🏸 練習を登録','練習を登録'],['📅 カレンダー登録','カレンダーに登録'],['⏰ 回答期限の変更','回答期限']]],
-    ['集計', [['🚗 車割を作成','車割'],['📋 出席表','出席表'],['🎨 色ごとの人数','色ごと']]],
-    ['管理', [['💰 交通費計算','交通費'],['👥 部員の管理','役割'],['🔁 出欠変更回数','変更回数'],['🗂️ 過去のデータ','過去'],['🔑 幹部パスワード変更','幹部パスワード']]],
-  ];
+  const order = ['変更リクエスト', '車割', '出席表', '色ごと', '練習を登録', 'カレンダー', '回答期限', '変更回数', '交通費', '過去', '役割', '幹部パスワード'];
   const cards = Array.from(tab.querySelectorAll('.card'));
-  const cardOf = (key) => cards.find((c) => ((c.querySelector('h2') || {}).textContent || '').includes(key));
-  cards.forEach((c) => { c.style.display = 'none'; });
-  const menu = document.createElement('div');
-  const title = document.createElement('div');
-  title.style.cssText = 'background:#14532d;color:#fff;border-radius:18px;padding:20px;font-size:22px;font-weight:800;margin-bottom:6px';
-  title.textContent = '⚙️ 幹部メニュー';
-  menu.appendChild(title);
-  let openCard = null, openBtn = null;
-  groups.forEach(([head, items]) => {
-    const h = document.createElement('div'); h.className = 'menuHead'; h.textContent = head; menu.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'menuGrid';
-    items.forEach(([label, key]) => {
-      const b = document.createElement('button'); b.textContent = label;
-      if (key === '変更リクエスト') { const bd = document.createElement('span'); bd.id = 'crBadgeMenu'; bd.className = 'badge'; b.appendChild(bd); }
-      b.onclick = () => {
-        const card = cardOf(key); if (!card) return;
-        const wasOpen = openCard === card;
-        if (openCard) openCard.style.display = 'none';
-        if (openBtn) openBtn.classList.remove('on');
-        if (wasOpen) { openCard = null; openBtn = null; return; }
-        card.style.display = 'block'; b.classList.add('on');
-        openCard = card; openBtn = b;
-        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-      grid.appendChild(b);
-    });
-    menu.appendChild(grid);
-  });
-  const fc = document.querySelector('#finalConfirmBox');
-  fc.after(menu);
-  cards.forEach((c) => tab.appendChild(c));
+  cards.sort((a, b) => {
+    const ia = order.findIndex((k) => (a.querySelector('h2') || {}).textContent?.includes(k));
+    const ib = order.findIndex((k) => (b.querySelector('h2') || {}).textContent?.includes(k));
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  }).forEach((c) => tab.appendChild(c));
 })();
+document.querySelectorAll('#tab-officer .card').forEach((card) => {
+  const h2 = card.querySelector('h2'); if (!h2) return;
+  const body = document.createElement('div'); body.style.display = 'none';
+  Array.from(card.children).filter((c) => c !== h2).forEach((c) => body.appendChild(c));
+  card.appendChild(body);
+  h2.style.cursor = 'pointer';
+  const mark = document.createElement('span'); mark.textContent = ' ▽'; h2.appendChild(mark);
+  h2.onclick = () => { const open = body.style.display !== 'none'; body.style.display = open ? 'none' : 'block'; mark.textContent = open ? ' ▽' : ' △'; };
+});
 
 // --- 起動 ---
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
