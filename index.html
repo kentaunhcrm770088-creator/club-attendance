@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-90</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-91</p>
 </div>
 </section>
 
@@ -104,9 +104,9 @@ label { font-size: 13px; color: #444;}
 <div id="tab-today" style="display:none">
 <div class="card">
 <h2>📋 今日の出席一覧</h2>
-<div id="todayBody">読み込み中…</div>
 <button class="sub" id="imgToday">画像で保存</button>
 <button class="sub" id="csvToday">CSVでダウンロード</button>
+<div id="todayBody">読み込み中…</div>
 </div>
 </div>
 
@@ -265,40 +265,66 @@ const byKana = (a, b) => kanaKey(a).localeCompare(kanaKey(b), 'ja');
 const sortByGradeDesc = (rs) => rs.slice().sort((a, b) => (gradeNum(b.member.grade) - gradeNum(a.member.grade)) || byKana(a.member, b.member));
 const colorCounts = (rs) => { const cnt = {}; rs.filter((r) => r.status === 'present' && r.color).forEach((r) => { cnt[r.color] = (cnt[r.color] || 0) + 1; });
   const keys = Object.keys(cnt); return keys.length ? keys.map((k) => `${k} ${cnt[k]}人`).join('　') : 'まだなし'; };
-window.downloadTablePng = (title, header, rows, filename, redTitle, hlFlags) => {
-  const scale = 2, pad = 16, rowH = 34, titleH = 44, font = '16px sans-serif';
+window.downloadTablePng = (title, header, rows, filename, redTitle, hlFlags, comments) => {
+  const scale = 2, pad = 16, rowH = 34, titleH = 44, font = '16px sans-serif', gap = 24;
   const meas = document.createElement('canvas').getContext('2d'); meas.font = font;
-  const all = [header, ...rows];
-  const colW = header.map((_, i) => Math.max(...all.map((r) => meas.measureText(String(r[i] ?? '')).width)) + pad * 2);
-  meas.font = 'bold 18px sans-serif';
-  const titleW = meas.measureText(title).width + pad * 2;
-  const deficit = titleW - colW.reduce((a, b) => a + b, 0);
-  if (deficit > 0) colW[colW.length - 1] += deficit;
-  const width = colW.reduce((a, b) => a + b, 0);
-  const height = titleH + rowH * all.length + pad;
+  const colW = header.map((_, i) => Math.max(meas.measureText(header[i]).width, ...rows.map((r) => meas.measureText(String(r[i] ?? '')).width)) + pad * 2);
+  const tableW = colW.reduce((a, b) => a + b, 0);
+  const twoCol = rows.length >= 26 && !rows.some((r) => String(r[0]).startsWith('【'));
+  const half = twoCol ? Math.ceil(rows.length / 2) : rows.length;
+  const cols = twoCol ? [rows.slice(0, half), rows.slice(half)] : [rows];
+  const colFlags = twoCol ? [(hlFlags || []).slice(0, half), (hlFlags || []).slice(half)] : [hlFlags || []];
+  const width = tableW * cols.length + gap * (cols.length - 1);
+  let titleSize = 18;
+  meas.font = `bold ${titleSize}px sans-serif`;
+  while (titleSize > 12 && meas.measureText(title).width > width - pad * 2) { titleSize--; meas.font = `bold ${titleSize}px sans-serif`; }
+  const titleLines = [];
+  if (meas.measureText(title).width > width - pad * 2) {
+    let line = '';
+    for (const part of title.split('　')) { const cand = line ? line + '　' + part : part; if (meas.measureText(cand).width > width - pad * 2 && line) { titleLines.push(line); line = part; } else line = cand; }
+    if (line) titleLines.push(line);
+  } else titleLines.push(title);
+  const titleH2 = titleH + (titleLines.length - 1) * 26;
+  const tableH = rowH * (half + 1);
+  // コメント（表の下）
+  const commentLines = [];
+  (comments || []).forEach((c) => {
+    meas.font = font;
+    let line = '';
+    for (const ch of c) { if (meas.measureText(line + ch).width > width - pad * 2 && line) { commentLines.push(line); line = ch; } else line += ch; }
+    if (line) commentLines.push(line);
+  });
+  const commentH = commentLines.length ? 12 + rowH * commentLines.length : 0;
+  const height = titleH2 + tableH + commentH + pad;
   const cv = document.createElement('canvas'); cv.width = width * scale; cv.height = height * scale;
   const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+  ctx.font = `bold ${titleSize}px sans-serif`;
   if (redTitle) {
-    ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(title, pad, 29);
+    ctx.fillStyle = '#d32f2f';
   } else {
-    ctx.fillStyle = '#1a7f4b'; ctx.fillRect(0, 0, width, titleH);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(title, pad, 29);
+    ctx.fillStyle = '#1a7f4b'; ctx.fillRect(0, 0, width, titleH2);
+    ctx.fillStyle = '#ffffff';
   }
-  ctx.font = font;
-  all.forEach((r, ri) => {
-    const y = titleH + ri * rowH;
-    if (ri === 0) { ctx.fillStyle = '#e8f5ee'; ctx.fillRect(0, y, width, rowH); }
-    ctx.strokeStyle = '#cccccc'; ctx.strokeRect(0, y, width, rowH);
-    let x = 0;
-    r.forEach((cell, ci) => {
-      if (hlFlags && ri > 0 && hlFlags[ri - 1] && ci === r.length - 1) { ctx.fillStyle = '#ffff00'; ctx.fillRect(x, y, colW[ci], rowH); }
-      ctx.strokeRect(x, y, colW[ci], rowH);
-      ctx.fillStyle = '#222222'; ctx.font = ri === 0 ? 'bold 16px sans-serif' : font;
-      ctx.fillText(String(cell ?? ''), x + pad, y + 23);
-      x += colW[ci];
+  titleLines.forEach((line, i) => ctx.fillText(line, pad, 29 + i * 26));
+  cols.forEach((colRows, ci2) => {
+    const ox = ci2 * (tableW + gap);
+    [header, ...colRows].forEach((r, ri) => {
+      const y = titleH2 + ri * rowH;
+      if (ri === 0) { ctx.fillStyle = '#e8f5ee'; ctx.fillRect(ox, y, tableW, rowH); }
+      ctx.strokeStyle = '#cccccc'; ctx.strokeRect(ox, y, tableW, rowH);
+      let x = ox;
+      r.forEach((cell, ci) => {
+        if (ri > 0 && colFlags[ci2][ri - 1] && ci === r.length - 1) { ctx.fillStyle = '#ffff00'; ctx.fillRect(x, y, colW[ci], rowH); }
+        ctx.strokeRect(x, y, colW[ci], rowH);
+        ctx.fillStyle = '#222222'; ctx.font = ri === 0 ? 'bold 16px sans-serif' : font;
+        ctx.fillText(String(cell ?? ''), x + pad, y + 23);
+        x += colW[ci];
+      });
     });
   });
+  ctx.font = font; ctx.fillStyle = '#222222';
+  commentLines.forEach((line, i) => ctx.fillText(line, pad, titleH2 + tableH + 12 + i * rowH + 23));
   shareCanvasImage(cv, filename);
 };
 window.downloadSplitPng = (title, groups, filename) => {
@@ -387,12 +413,13 @@ const depOrPin = (r) => r.transport === 'pin' ? 'ピン' : departureText(r);
 const carOrRide = (r) => r.transport === 'pin' ? '' : (r.transport === 'driver' || r.car) ? '車出し' : '同乗';
 const CAR_GYMS_ATT = ['北条', '豊里', '吉沼', '洞峰'];
 const attHasCar = (pr) => !!pr && CAR_GYMS_ATT.some((g) => (pr.place || '').includes(g));
-const attHeaders = (pr) => attHasCar(pr) ? ['名前', '学年', '先発or後発orピン', '車出しor同乗'] : ['名前', '学年'];
+const attHeaders = (pr) => attHasCar(pr) ? ['名前', '学年', '遅刻早退', '先発or後発orピン', '車出しor同乗'] : ['名前', '学年', '遅刻早退'];
 const attAlloc = (d) => { const a = (d && d.allocation) || {}; return Object.keys(a).length ? a : null; };
 const attIsDriver = (alloc, id) => !!alloc && Object.prototype.hasOwnProperty.call(alloc, id);
 const attSorted = (d, shinkan) => { const sk = (d.practice && d.practice.shinkan) || []; return sortByGradeDesc(d.responses.filter((r) => r.status === 'present' && (shinkan ? sk.includes(r.memberId) : !sk.includes(r.memberId)))); };
-const attRowOf = (d, r) => { const alloc = attAlloc(d); const car = alloc ? (r.transport === 'pin' ? '' : attIsDriver(alloc, r.memberId) ? '車出し' : '同乗') : carOrRide(r); const row = [r.member.name, r.member.grade || '', depOrPin(r), car]; return attHasCar(d.practice) ? row : row.slice(0, 2); };
+const attRowOf = (d, r) => { const alloc = attAlloc(d); const car = alloc ? (r.transport === 'pin' ? '' : attIsDriver(alloc, r.memberId) ? '車出し' : '同乗') : carOrRide(r); const row = [r.member.name, r.member.grade || '', lateEarlyText(r), depOrPin(r), car]; return attHasCar(d.practice) ? row : row.slice(0, 3); };
 const attendeeRows = (d) => attSorted(d, false).map((r) => attRowOf(d, r));
+const attComments = (d) => [...attSorted(d, false), ...attSorted(d, true)].filter((r) => r.comment).map((r) => `${r.member.name}：${r.comment}`);
 const attendeeRowsShinkan = (d) => attSorted(d, true).map((r) => attRowOf(d, r));
 const attDriverFlags = (d) => { const alloc = attAlloc(d); return (alloc && attHasCar(d.practice)) ? attSorted(d, false).map((r) => attIsDriver(alloc, r.memberId)) : []; };
 const attDriverFlagsSk = (d) => { const alloc = attAlloc(d); return (alloc && attHasCar(d.practice)) ? attSorted(d, true).map((r) => attIsDriver(alloc, r.memberId)) : []; };
@@ -424,7 +451,7 @@ window.downloadAllocPng = (info, cars, filename) => {
   ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(info, pad, 29);
   ctx.font = font;
   grid.forEach((r, ri) => {
-    const y = titleH + ri * rowH;
+    const y = titleH2 + ri * rowH;
     let x = 0;
     for (let ci = 0; ci < cols; ci++) {
       if (ci === 0) { ctx.fillStyle = '#ffff00'; ctx.fillRect(x, y, colW[ci], rowH); }
@@ -692,7 +719,7 @@ box.querySelectorAll('[data-imgexport]').forEach((b) => b.onclick = async () => 
   const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
   const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
   const imgFlags = skRows.length ? [...attDriverFlags(det), false, ...attDriverFlagsSk(det)] : attDriverFlags(det);
-  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
+  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags, attComments(typeof det !== 'undefined' ? det : d));
 });
 box.querySelectorAll('[data-allocimg]').forEach((b) => b.onclick = async () => {
   const det = await api('/practices/' + b.dataset.allocimg + '/detail');
@@ -872,7 +899,7 @@ async function loadToday() {
     const rows = attendeeRows(d);
     const skRows = attendeeRowsShinkan(d);
     return `<h2>${esc(title)}</h2>` + (rows.length
-      ? '<p class="meta">出席 ' + rows.length + '人</p>' + attTableHtml(d, rows, attDriverFlags(d))
+      ? '<p class="meta">出席 ' + rows.length + '人</p><p class="meta">色ごと：' + esc(colorCounts(it.responses)) + '</p>' + attTableHtml(d, rows, attDriverFlags(d))
       : '<p class="meta">出席者はまだいません</p>') + (skRows.length
       ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p>' + attTableHtml(d, skRows, attDriverFlagsSk(d))
       : '') + renderAllocation(d);
@@ -880,14 +907,19 @@ async function loadToday() {
 }
 $('#imgToday').onclick = () => {
   if (!todayItems.length) return;
-  const defs = todayColDefs.filter((c) => todayItems.some((it) => todayColsFor(it).some((x) => x.key === c.key)));
-  const rows = [];
+  const headers = todayItems.some((it) => attHasCar(it.practice)) ? ['名前', '学年', '遅刻早退', '先発or後発orピン', '車出しor同乗'] : ['名前', '学年', '遅刻早退'];
+  const rows = [], flags = [], infos = [];
   todayItems.forEach((it) => {
-    rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, ...defs.slice(1).map(() => '')]);
-    sortByGradeDesc(it.responses.filter((r) => r.status === 'present')).forEach((r) => rows.push(defs.map((c) => c.raw(r))));
+    const d = { practice: it.practice, responses: it.responses, allocation: it.allocation };
+    const pad = (r) => [...r, '', ''].slice(0, headers.length);
+    const att = attendeeRows(d), sk = attendeeRowsShinkan(d);
+    infos.push(`${it.practice.date}　${it.practice.place}　${it.practice.type}　${att.length}人　${it.practice.start}〜${it.practice.end}` + (sk.length ? `　新歓派遣${sk.length}人` : ''));
+    if (todayItems.length > 1) { rows.push(pad([`【${it.practice.place} ${it.practice.type}】`])); flags.push(false); }
+    att.forEach((r) => rows.push(pad(r))); flags.push(...attDriverFlags(d));
+    if (sk.length) { rows.push(pad(['【新歓派遣】'])); flags.push(false); sk.forEach((r) => rows.push(pad(r))); flags.push(...attDriverFlagsSk(d)); }
   });
   const t = todayItems[0].practice.date;
-  downloadTablePng(`${t} 今日の出席一覧`, defs.map((c) => c.label), rows, `今日の出席一覧_${t}.png`, true);
+  downloadTablePng(infos.join('　／　'), headers, rows, `出席者リスト_${t}.png`, true, flags, todayItems.flatMap((it) => attComments({ practice: it.practice, responses: it.responses })));
 };
 $('#csvToday').onclick = () => {
   const blob = new Blob(['\ufeff' + todayCsv], { type: 'text/csv' });
@@ -1148,7 +1180,7 @@ async function loadOfficerExtras() {
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
       const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
       const imgFlags = skRows.length ? [...attDriverFlags(d), false, ...attDriverFlagsSk(d)] : attDriverFlags(d);
-      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags, attComments(typeof det !== 'undefined' ? det : d));
     };
   }
   // 交通費計算
@@ -1314,7 +1346,7 @@ async function loadOfficerExtras() {
       const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
       const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
       const imgFlags = skRows.length ? [...attDriverFlags(d), false, ...attDriverFlagsSk(d)] : attDriverFlags(d);
-      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags);
+      downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags, attComments(typeof det !== 'undefined' ? det : d));
     };
   }
   // 体育館の空き時間の登録
