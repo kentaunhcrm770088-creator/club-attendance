@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-99</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-100</p>
 </div>
 </section>
 
@@ -628,7 +628,7 @@ const badge = isOff ? '<span class="meta" style="font-weight:bold">回答不要<
 const card = document.createElement('div'); card.className = 'card';
 card.innerHTML = `
 <div data-prhead="${pr.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
-<div><b style="font-size:17px">${mdLabel}（${dowJa}） ${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${esc(pr.place)}・${esc(pr.type)}${isOff ? '<span id="going-count-' + pr.id + '">・行く' + goingIds.length + '人</span>' : ''}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span>${locked ? '<br><span style="color:#d32f2f;font-weight:bold">期限切れ</span>' : ''}</div>
+<div><span class="meta" style="font-size:15px">${esc(pr.place)}　${esc(pr.type)}</span><br><b style="font-size:34px;color:#14532d;line-height:1.1">${mdLabel}<span style="font-size:20px">（${dowJa}）</span></b><br><b style="font-size:22px;color:#14532d">${esc(pr.start)}〜${esc(pr.end)}</b><br><span class="meta">${isOff ? '<span id="going-count-' + pr.id + '">・行く' + goingIds.length + '人</span>' : ''}${me.role === 'officer' ? '・回答' + d.responses.length + '人' : ''}</span>${locked ? '<br><span style="color:#d32f2f;font-weight:bold">期限切れ</span>' : ''}</div>
 <div style="text-align:right;white-space:nowrap">${badge}${mySummary ? `<br><span class="meta">${esc(mySummary)}</span>` : ''}${(pr.shinkan || []).includes(me.id) ? '<br><span style="color:#6a1b9a;font-weight:bold">新歓派遣</span>' : ''}<br><span class="meta" data-arrow="${pr.id}">▼</span></div>
 </div>
 <div data-prbody="${pr.id}" style="display:none;margin-top:8px">
