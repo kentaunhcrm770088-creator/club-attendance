@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-92</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-93</p>
 </div>
 </section>
 
@@ -656,9 +656,6 @@ ${me.role === 'officer' ? `
 <details style="margin-top:10px"><summary class="meta">みんなの回答・車割を見る</summary>
 <p class="meta">出席 ${d.responses.filter((r) => r.status === 'present').length}人／欠席 ${d.responses.filter((r) => r.status !== 'present').length}人／未回答 ${d.unanswered.length}人</p>
 <p class="meta">色分け別（出席）：${colorCounts(d.responses)}</p>
-<button class="sub" data-export="${pr.id}">出席者リストを表で出力（名前・学年・車）</button>
-<button class="sub" data-imgexport="${pr.id}">出席者リストを画像でダウンロード</button>
-<button class="sub" data-allocimg="${pr.id}">車割を画像でダウンロード</button>
 <button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f">この練習を削除（回答も全部消えます）</button>
 <details><summary class="meta">出席者</summary>
 <table><tr><th>名前</th><th>色</th><th>遅刻</th><th>コメント</th></tr>
@@ -709,32 +706,6 @@ const nl = document.getElementById('going-names-' + id); if (nl) nl.textContent 
 const hc = document.getElementById('going-count-' + id); if (hc) hc.textContent = '・行く' + g.length + '人';
 b.className = g.includes(me.id) ? 'primary' : 'sub';
 } catch (e) { alert(e.message); }
-});
-box.querySelectorAll('[data-imgexport]').forEach((b) => b.onclick = async () => {
-  const det = await api('/practices/' + b.dataset.imgexport + '/detail');
-  const pr2 = practices.find((x) => x.id === b.dataset.imgexport);
-  const rows = attendeeRows(det);
-  const skRows = attendeeRowsShinkan(det);
-  const info = `${pr2.date}　${pr2.place}　${pr2.type}　${rows.length}人　${pr2.start}〜${pr2.end}` + (skRows.length ? `　新歓派遣${skRows.length}人` : '');
-  const imgRows = skRows.length ? [...rows, ['【新歓派遣】', '', '', ''].slice(0, attHeaders(pr2).length), ...skRows] : rows;
-  const imgFlags = skRows.length ? [...attDriverFlags(det), false, ...attDriverFlagsSk(det)] : attDriverFlags(det);
-  downloadTablePng(info, attHeaders(pr2), imgRows, `出席者リスト_${pr2.date}.png`, true, imgFlags, attComments(typeof det !== 'undefined' ? det : d));
-});
-box.querySelectorAll('[data-allocimg]').forEach((b) => b.onclick = async () => {
-  const det = await api('/practices/' + b.dataset.allocimg + '/detail');
-  const pr2 = practices.find((x) => x.id === b.dataset.allocimg);
-  const alloc = det.allocation || {};
-  const byId = (id) => members.find((m) => m.id === id) || { id, name: '?' };
-  const entries = Object.entries(alloc);
-  if (!entries.length) { alert('まだ車割が保存されていません'); return; }
-  const allParts = entries.flatMap(([drv, ps]) => [byId(drv), ...ps.map(byId)]);
-  const cars = entries.map(([drv, ps]) => [allocLabel(byId(drv), allParts), ...ps.map((pid) => allocLabel(byId(pid), allParts))]);
-  downloadAllocPng(`${pr2.date}　${pr2.place}　${pr2.type}　車割`, cars, `車割_${pr2.date}.png`);
-});
-box.querySelectorAll('[data-export]').forEach((b) => b.onclick = async () => {
-  const det = await api('/practices/' + b.dataset.export + '/detail');
-  const pr2 = practices.find((x) => x.id === b.dataset.export);
-  exportPractice(encodeURIComponent(JSON.stringify(det)), pr2 || 'practice');
 });
 box.querySelectorAll('[data-delpractice]').forEach((b) => b.onclick = async () => {
 if (!confirm('この練習と、全員の回答を削除します。よろしいですか？')) return;
