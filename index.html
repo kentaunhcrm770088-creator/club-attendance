@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-101</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-102</p>
 </div>
 </section>
 
@@ -577,7 +577,7 @@ window.enablePush = async () => {
 async function showApp() {
 try { const j = await api('/me'); me = j.member; } catch {}
 $('#authView').style.display = 'none'; $('#appView').style.display = 'block';
-$('#userBox').innerHTML = `${esc(me.name)}（${me.role === 'officer'? '幹部': '部員'}） <button onclick="toggleProfile()">プロフィール</button> <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
+$('#userBox').innerHTML = `${esc(me.name)}${me.role === 'officer' ? '<span style="font-size:12px">（幹部）</span>' : ''} <button onclick="toggleProfile()">プロフィール</button> <button onclick="enablePush()">通知をON</button> <button onclick="logout()">ログアウト</button>`;
 const info = document.getElementById('myInfo');
 if (info) info.innerHTML = `今月の出欠変更は <b>${me.changesThisMonth ?? 0}回</b>（${new Date().getFullYear()}年の累計 <b>${me.changesThisYear ?? 0}回</b>）です（変更はなるべく少なくお願いします）`;
 if (me.role === 'officer') { $('#officerTab').style.display = 'block'; } else { $('#todayTab').style.display = 'none'; }
