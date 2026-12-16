@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-94</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-95</p>
 </div>
 </section>
 
@@ -653,7 +653,7 @@ ${isCarGym ? `<div class="row">
 <button class="primary" data-answer="${pr.id}">${mine? '回答を更新する': '回答する'}</button>
 `}
 ${me.role === 'officer' ? `
-<details style="margin-top:10px"><summary class="meta">みんなの回答・車割を見る</summary>
+<details style="margin-top:10px"><summary class="meta">みんなの回答</summary>
 <p class="meta">出席 ${d.responses.filter((r) => r.status === 'present').length}人／欠席 ${d.responses.filter((r) => r.status !== 'present').length}人／未回答 ${d.unanswered.length}人</p>
 <p class="meta">色分け別（出席）：${colorCounts(d.responses)}</p>
 <button class="sub" data-delpractice="${pr.id}" style="color:#d32f2f;font-size:12px">練習の削除</button>
