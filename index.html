@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-102</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-103</p>
 </div>
 </section>
 
@@ -880,8 +880,10 @@ async function loadToday() {
     const d = { practice: it.practice, responses: it.responses, allocation: it.allocation };
     const rows = attendeeRows(d);
     const skRows = attendeeRowsShinkan(d);
+    const cmts = attComments(d);
+    const cmtHtml = cmts.length ? '<details style="margin:6px 0"><summary class="meta">コメント（' + cmts.length + '件）</summary>' + cmts.map((c) => '<p class="meta" style="margin:4px 0">' + esc(c) + '</p>').join('') + '</details>' : '';
     return `<h2>${esc(title)}</h2>` + (rows.length
-      ? '<p class="meta">出席 ' + rows.length + '人</p><p class="meta">色ごと：' + esc(colorCounts(it.responses)) + '</p>' + attTableHtml(d, rows, attDriverFlags(d))
+      ? '<p class="meta">出席 ' + rows.length + '人</p><p class="meta">色ごと：' + esc(colorCounts(it.responses)) + '</p>' + cmtHtml + attTableHtml(d, rows, attDriverFlags(d))
       : '<p class="meta">出席者はまだいません</p>') + (skRows.length
       ? '<p class="meta" style="margin-top:10px"><b>新歓派遣（' + skRows.length + '人）</b></p>' + attTableHtml(d, skRows, attDriverFlagsSk(d))
       : '') + renderAllocation(d);
