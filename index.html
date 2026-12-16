@@ -57,7 +57,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-13-88</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-16-89</p>
 </div>
 </section>
 
@@ -884,7 +884,7 @@ $('#imgToday').onclick = () => {
   const rows = [];
   todayItems.forEach((it) => {
     rows.push([`${it.practice.date} ${it.practice.start}〜${it.practice.end} ${it.practice.place}（${it.practice.type}）`, ...defs.slice(1).map(() => '')]);
-    it.responses.forEach((r) => rows.push(defs.map((c) => c.raw(r))));
+    sortByGradeDesc(it.responses).forEach((r) => rows.push(defs.map((c) => c.raw(r))));
   });
   const t = todayItems[0].practice.date;
   downloadTablePng(`${t} 今日の出席一覧`, defs.map((c) => c.label), rows, `今日の出席一覧_${t}.png`, true);
