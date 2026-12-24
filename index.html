@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-24-110</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-25-111</p>
 </div>
 </section>
 
@@ -1422,7 +1422,8 @@ async function loadOfficerExtras() {
   }
   // 期限変更
   const sel = $('#dlPractice');
-  sel.innerHTML = practices.map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
+  const todayDl = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  sel.innerHTML = practices.filter((p) => p.date >= todayDl).map((p) => `<option value="${p.id}">${esc(p.date)} ${esc(p.place)}</option>`).join('');
   const setDl = () => { const p = practices.find((x) => x.id === sel.value); $('#dlValue').value = p ? (p.deadline || '') : ''; };
   sel.onchange = setDl; setDl();
   // 役割変更
@@ -1591,11 +1592,14 @@ async function renderAvail() {
   const lbl = $('#avMonthLabel'); if (lbl) lbl.textContent = `${avMonth.split('-')[0]}年${Number(avMonth.split('-')[1])}月`;
   try { const j = await api('/availabilities'); availabilities = j.availabilities || []; } catch (e) { box.innerHTML = '<p class="meta">読み込めませんでした</p>'; return; }
   const todayS = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const curMonth = todayS.slice(0, 7);
   const list = availabilities.filter((a) => a.date.startsWith(avMonth)).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
   if (!list.length) { box.innerHTML = '<p class="meta">この月の登録はありません。</p>'; return; }
   const byDate = {};
   list.forEach((a) => { (byDate[a.date] = byDate[a.date] || []).push(a); });
-  box.innerHTML = Object.keys(byDate).sort().map((ds) => { const op = ds < todayS ? 'opacity:.55;' : ''; return `<p class="meta" style="margin:8px 0 2px;${op}"><b>${fmtDay(ds)}</b></p>` +
+  const dates = Object.keys(byDate).sort();
+  const ordered = avMonth === curMonth ? [...dates.filter((d) => d >= todayS), ...dates.filter((d) => d < todayS)] : dates;
+  box.innerHTML = ordered.map((ds) => { const op = ds < todayS ? 'opacity:.55;' : ''; return `<p class="meta" style="margin:8px 0 2px;${op}"><b>${fmtDay(ds)}</b></p>` +
     byDate[ds].map((a) => a.kind === 'event' ? `<p style="margin:2px 0 2px 12px;${op}"><b>🏆 ${esc(a.title)}</b></p>` : `<p class="meta" style="margin:2px 0 2px 12px;${op}">${esc(a.place)} ${esc(a.start)}〜${esc(a.end)}</p>`).join(''); }).join('');
 }
 document.querySelectorAll('#avPrev, #avNext').forEach((b) => b.onclick = () => {
