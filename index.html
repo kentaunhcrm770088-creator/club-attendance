@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-24-108</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-24-109</p>
 </div>
 </section>
 
@@ -1203,7 +1203,10 @@ async function loadOfficerExtras() {
     const presetFor = (pl) => { const k = Object.keys(presets).sort((a, b) => b.length - a.length).find((key) => pl.includes(key)); return k ? presets[k] : undefined; };
     // 実燃費＝カタログ燃費の半分（小数切り捨て）
     const realFuelOf = (m) => m.catalogFuel ? Math.floor(m.catalogFuel / 2) : 0;
-    $('#tcPresets').innerHTML = Object.entries(presets).map(([k, v]) => `<label style="display:inline-block;margin:2px 10px 2px 0">${esc(k)} <input type="number" class="tc-preset" data-key="${esc(k)}" min="0" step="0.1" value="${v}" style="width:70px;display:inline-block"> km</label>`).join('');
+    customPlaces = st.settings.places || customPlaces;
+    const presetKeys = [...Object.keys(presets), ...customPlaces.filter((p) => !(p in presets))];
+    const missingDist = presetKeys.filter((k) => presets[k] == null);
+    $('#tcPresets').innerHTML = (missingDist.length ? `<p style="color:#d32f2f;font-weight:bold;margin:4px 0">距離を入れてください：${missingDist.map(esc).join('、')}</p>` : '') + presetKeys.map((k) => { const v = presets[k]; const empty = v == null; return `<label style="display:inline-block;margin:2px 10px 2px 0${empty ? ';color:#d32f2f;font-weight:bold' : ''}">${esc(k)} <input type="number" class="tc-preset" data-key="${esc(k)}" min="0" step="0.1" value="${empty ? '' : v}" style="width:70px;display:inline-block${empty ? ';border:2px solid #d32f2f;background:#fff5f5' : ''}"> km</label>`; }).join('');
     const syncGas = () => {
       const gp = st.settings.gasPrices[tcMonth.value];
       const g = (gp && typeof gp === 'object') ? gp : {};
@@ -1248,7 +1251,7 @@ async function loadOfficerExtras() {
         presets[i.dataset.key] = parseFloat(i.value);
         await api('/settings', { method: 'POST', body: JSON.stringify({ presetOverrides }) });
         st.settings.presetOverrides = presetOverrides;
-        $('#tcMsg').textContent = '距離を保存しました';
+        $('#tcMsg').textContent = '距離を保存しました'; loadOfficerExtras();
       };
     });
     $('#tcCalc').onclick = async () => {
