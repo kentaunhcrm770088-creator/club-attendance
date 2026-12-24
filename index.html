@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-16-106</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-24-107</p>
 </div>
 </section>
 
@@ -1479,7 +1479,7 @@ $('#opwSave').onclick = async () => {
   } catch (e) { $('#opwMsg').textContent = e.message; }
 };
 
-// --- 車出し最終確認（開始15分前〜終了まで幹部メニューの一番上に出現し、確定すると消える） ---
+// --- 車出し最終確認（開始15分前から幹部メニューの一番上に出現し、確定されるまで消えない） ---
 let finSig = '';
 async function renderFinalConfirm() {
   const box = $('#finalConfirmBox'); if (!box) return;
@@ -1490,8 +1490,7 @@ async function renderFinalConfirm() {
     if (!CAR_GYMS_FIN.some((g) => (pr.place || '').includes(g))) return false;
     if (pr.finalConfirmedAt) return false;
     const start = new Date(pr.date + 'T' + (pr.start || '18:00'));
-    const end = new Date(pr.date + 'T' + (pr.end || '22:00'));
-    return nowJst >= new Date(start.getTime() - 15 * 60000) && nowJst <= end;
+    return nowJst >= new Date(start.getTime() - 15 * 60000);
   });
   const sig = targets.map((t) => t.id).join(',');
   if (!targets.length) { box.innerHTML = ''; finSig = ''; return; }
