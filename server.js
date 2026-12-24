@@ -51,7 +51,7 @@ function deadlineRuleOf() {
   return { mode: r.mode === 'days' ? 'days' : 'weekday', weekday: Number.isInteger(r.weekday) ? r.weekday : 0, days: Number.isInteger(r.days) ? r.days : 2, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : '21:00' };
 }
 function publicSettings() {
-  return { gymDistances: data.settings.gymDistances || {}, gasPrices: data.settings.gasPrices || {}, presetOverrides: data.settings.presetOverrides || {}, deadlineRule: deadlineRuleOf() };
+  return { gymDistances: data.settings.gymDistances || {}, gasPrices: data.settings.gasPrices || {}, presetOverrides: data.settings.presetOverrides || {}, deadlineRule: deadlineRuleOf(), places: Array.isArray(data.settings.places) ? data.settings.places : [] };
 }
 // プリセット距離は幹部が画面から変更できる（変更分は presetOverrides として保存し、初期値に上書きする）
 const effectivePresets = () => ({ ...GYM_DISTANCE_PRESETS, ...(data.settings.presetOverrides || {}) });
@@ -339,6 +339,7 @@ const server = http.createServer(async (req, res) => {
       if (me.role !== 'officer') return sendJson(res, 403, { error: '幹部だけが変更できます' });
       const b = await readBody(req);
       if (b.gymDistances) data.settings.gymDistances = b.gymDistances;
+      if (Array.isArray(b.places)) data.settings.places = [...new Set(b.places.map((x) => String(x).trim()).filter(Boolean))].slice(0, 50);
       if (b.gasPrices) data.settings.gasPrices = b.gasPrices;
       if (b.deadlineRule && /^\d{2}:\d{2}$/.test(b.deadlineRule.time || '')) {
         if (b.deadlineRule.mode === 'days' && Number.isInteger(b.deadlineRule.days) && b.deadlineRule.days >= 0 && b.deadlineRule.days <= 14) data.settings.deadlineRule = { mode: 'days', days: b.deadlineRule.days, time: b.deadlineRule.time };

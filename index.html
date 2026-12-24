@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-24-107</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-24-108</p>
 </div>
 </section>
 
@@ -590,7 +590,7 @@ document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on'
 ['practices', 'avail', 'today', 'officer'].forEach((t) => $('#tab-' + t).style.display = t === b.dataset.tab? 'block': 'none');
 if (b.dataset.tab === 'avail') { if (availMode === 'birth') renderBirthdays(); else renderAvail(); }
 if (b.dataset.tab === 'today') loadToday();
-if (b.dataset.tab === 'officer') { loadAllocPractices(); loadOfficerExtras(); }
+if (b.dataset.tab === 'officer') { loadAllocPractices(); loadOfficerExtras(); loadCustomPlaces(); }
 });
 
 async function refresh() {
@@ -765,7 +765,7 @@ function renderSplitTools(pr, d, elId) {
   const sp = pr.split;
   const isPlace = !!(sp && sp[0] && sp[0].place);
   const firstColors = sp && sp[0] ? sp[0].colors : [];
-  const PLACES = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
+  const PLACES = allPlaces();
   const curPlace1 = isPlace ? sp[0].place : '春日';
   const curPlace2 = isPlace && sp[1] && sp[1].place ? sp[1].place : pr.place;
   const curP1Start = isPlace && sp[0].start ? sp[0].start : pr.start;
@@ -942,6 +942,30 @@ refresh(); alert('登録しました');
 
 // --- 幹部：カレンダーから練習を自動登録 ---
 const GYMS7 = ['春日', 'カピオ', '北条', '豊里', '洞峰', '吉沼', '桜'];
+let customPlaces = [];
+const allPlaces = () => [...GYMS7, ...customPlaces.filter((p) => !GYMS7.includes(p))];
+function fillPlaceSelect(sel, keep) {
+  if (!sel) return;
+  const cur = keep || sel.value;
+  sel.innerHTML = allPlaces().map((p) => `<option ${p === cur ? 'selected' : ''}>${esc(p)}</option>`).join('') + '<option value="__add__">＋ 新たに追加</option>';
+  if (cur && allPlaces().includes(cur)) sel.value = cur;
+}
+async function onPlaceSelectChange(sel) {
+  if (sel.value !== '__add__') return;
+  const name = (prompt('新しい体育館の名前') || '').trim();
+  if (!name) { fillPlaceSelect(sel, GYMS7[0]); return; }
+  if (!allPlaces().includes(name)) {
+    customPlaces.push(name);
+    try { await api('/settings', { method: 'POST', body: JSON.stringify({ places: customPlaces }) }); } catch (e) { alert(e.message); }
+  }
+  document.querySelectorAll('#pPlace, #avPlace').forEach((s) => fillPlaceSelect(s, s === sel ? name : s.value));
+  sel.value = name;
+}
+async function loadCustomPlaces() {
+  try { const st = await api('/settings'); customPlaces = st.settings.places || []; } catch {}
+  document.querySelectorAll('#pPlace, #avPlace').forEach((s) => fillPlaceSelect(s));
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'pPlace' || e.target.id === 'avPlace') onPlaceSelectChange(e.target); });
 function defaultDeadline(dateStr) { return computeDefaultDeadline(dateStr); }
 const autoLoadBtn = $('#autoLoad');
 if (autoLoadBtn) autoLoadBtn.onclick = async () => {
@@ -977,7 +1001,7 @@ if (autoLoadBtn) autoLoadBtn.onclick = async () => {
   if (!cands.length) { listBox.innerHTML = '<p class="meta">来週分の候補がありません（対象の枠がないか、登録済みです）。</p>'; regBtn.style.display = 'none'; return; }
   listBox.innerHTML = cands.map((c, i) => `<div style="border:1px solid #ddd;border-radius:8px;padding:6px 8px;margin:6px 0">
     <label><input type="checkbox" class="chk auto-use" data-i="${i}" checked> <b>${fmtDay(c.date)}</b></label>
-    <div class="row"><div><label>場所</label><select class="auto-place" data-i="${i}">${GYMS7.map((g) => `<option ${g === c.place ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+    <div class="row"><div><label>場所</label><select class="auto-place" data-i="${i}">${allPlaces().map((g) => `<option ${g === c.place ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
     <div><label>種類</label><select class="auto-type" data-i="${i}">${['通常練', '試合練', 'オフ練', 'その他'].map((t) => `<option ${t === c.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>開始</label><input type="time" class="auto-start" data-i="${i}" value="${c.start}"></div><div><label>終了</label><input type="time" class="auto-end" data-i="${i}" value="${c.end}"></div></div>
     <label>回答期限</label><input type="datetime-local" class="auto-deadline" data-i="${i}" value="${defaultDeadline(c.date)}">
