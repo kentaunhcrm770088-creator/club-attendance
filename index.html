@@ -69,7 +69,7 @@ label { font-size: 13px; color: #444;}
 <div class="err" id="authErr"></div>
 <button class="primary" id="authBtn">ログイン</button>
 <p class="meta" style="text-align:center"><a href="#" id="authToggle">初めての方はこちら（新規登録）</a></p>
-<p class="meta" style="text-align:center">アプリ版 2026-12-24-109</p>
+<p class="meta" style="text-align:center">アプリ版 2026-12-24-110</p>
 </div>
 </section>
 
@@ -219,7 +219,7 @@ label { font-size: 13px; color: #444;}
 <label>ハイオク価格（円/L）</label><input type="number" id="tcGasHigh" min="0" step="0.1" placeholder="例：181">
 <button class="sub" id="tcFetchGas">価格を自動取得（茨城県の平均価格）</button>
 <p class="meta" id="tcGasNote"></p>
-<details style="margin-top:6px"><summary class="meta">距離一覧（往復km）</summary>
+<details style="margin-top:6px"><summary class="meta">距離一覧（往復km）<span id="tcDistBadge"></span></summary>
 <div id="tcPresets" style="margin-top:6px"></div>
 <p class="meta">距離を変えると、そのまま保存されます。</p>
 </details>
@@ -1206,6 +1206,7 @@ async function loadOfficerExtras() {
     customPlaces = st.settings.places || customPlaces;
     const presetKeys = [...Object.keys(presets), ...customPlaces.filter((p) => !(p in presets))];
     const missingDist = presetKeys.filter((k) => presets[k] == null);
+    const badge = $('#tcDistBadge'); if (badge) badge.innerHTML = missingDist.length ? ` <span style="display:inline-block;background:#e53935;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:bold;line-height:18px;vertical-align:middle">${missingDist.length}</span>` : '';
     $('#tcPresets').innerHTML = (missingDist.length ? `<p style="color:#d32f2f;font-weight:bold;margin:4px 0">距離を入れてください：${missingDist.map(esc).join('、')}</p>` : '') + presetKeys.map((k) => { const v = presets[k]; const empty = v == null; return `<label style="display:inline-block;margin:2px 10px 2px 0${empty ? ';color:#d32f2f;font-weight:bold' : ''}">${esc(k)} <input type="number" class="tc-preset" data-key="${esc(k)}" min="0" step="0.1" value="${empty ? '' : v}" style="width:70px;display:inline-block${empty ? ';border:2px solid #d32f2f;background:#fff5f5' : ''}"> km</label>`; }).join('');
     const syncGas = () => {
       const gp = st.settings.gasPrices[tcMonth.value];
