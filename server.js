@@ -70,7 +70,8 @@ function fetchText(url, redirects = 3) {
       }
       if (resp.statusCode !== 200) { resp.resume(); reject(new Error('HTTP ' + resp.statusCode)); return; }
       const chunks = [];
-      resp.on('data', (c) => chunks.push(c));
+      let total = 0;
+      resp.on('data', (c) => { total += c.length; if (total > 5e6) { req.destroy(new Error('too large')); return; } chunks.push(c); });
       resp.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
       resp.on('error', reject);
     });
@@ -118,8 +119,12 @@ function extractOilstockIbarakiPrice(html) {
     const m = sec.match(new RegExp(label + '（1Lあたり）</dt>\\s*<dd[^>]*>\\s*([0-9]+(?:\\.[0-9]+)?)\\s*円'));
     return m ? parseFloat(m[1]) : null;
   };
-  const regular = priceOf('レギュラー');
-  const high = priceOf('ハイオク');
+  let regular = priceOf('レギュラー');
+  let high = priceOf('ハイオク');
+  if (regular == null || high == null) {
+    const m = html.match(/茨城県のガソリン価格は、レギュラー([0-9]+(?:\.[0-9]+)?)円、ハイオク([0-9]+(?:\.[0-9]+)?)円/);
+    if (m) { regular = parseFloat(m[1]); high = parseFloat(m[2]); }
+  }
   if (regular == null || high == null) return null;
   // 妥当性チェック：どちらも 100〜250 円で、ハイオクのほうが高いこと
   const sane = (v) => v >= 100 && v <= 250;
@@ -146,7 +151,27 @@ function readBody(req, max = 1e6) {
     req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); } });
   });
 }
+function pruneOldData() {
+  const cutoff = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const oldIds = new Set(data.practices.filter((x) => x.date < cutoff).map((x) => x.id));
+  if (!oldIds.size) return false;
+  data.practices = data.practices.filter((x) => !oldIds.has(x.id));
+  data.responses = data.responses.filter((r) => !oldIds.has(r.practiceId));
+  data.changeRequests = (data.changeRequests || []).filter((c) => !oldIds.has(c.practiceId));
+  for (const id of oldIds) delete data.allocations[id];
+  saveData(data);
+  return true;
+}
+setInterval(pruneOldData, 6 * 3600 * 1000).unref();
+setTimeout(pruneOldData, 5000).unref();
 const tmpImages = new Map();
+const TMP_IMAGE_MAX = 20;
+function pruneTmpImages() {
+  const now = Date.now();
+  for (const [k, v] of tmpImages) if (v.exp < now) tmpImages.delete(k);
+  while (tmpImages.size > TMP_IMAGE_MAX) tmpImages.delete(tmpImages.keys().next().value);
+}
+setInterval(pruneTmpImages, 60 * 1000).unref();
 function authMember(req) {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
@@ -765,9 +790,10 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 9e6);
       const m = /^data:image\/png;base64,(.+)$/.exec(b.data || '');
       if (!m) return sendJson(res, 400, { error: '画像データが不正です' });
-      for (const [k, v] of tmpImages) if (v.exp < Date.now()) tmpImages.delete(k);
+      pruneTmpImages();
       const id = crypto.randomBytes(8).toString('hex');
       tmpImages.set(id, { buf: Buffer.from(m[1], 'base64'), exp: Date.now() + 10 * 60 * 1000 });
+      pruneTmpImages();
       return sendJson(res, 200, { url: '/img/' + id + '.png' });
     }
 
